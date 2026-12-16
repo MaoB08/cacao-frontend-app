@@ -13,6 +13,8 @@ interface ToastProps {
 export const Toast = ({ message, visible, onHide, duration = 2500 }: ToastProps) => {
   const translateY = useRef(new Animated.Value(100)).current;
   const opacity = useRef(new Animated.Value(0)).current;
+  const onHideRef = useRef(onHide);
+  onHideRef.current = onHide;
 
   useEffect(() => {
     if (visible) {
@@ -25,12 +27,12 @@ export const Toast = ({ message, visible, onHide, duration = 2500 }: ToastProps)
         Animated.parallel([
           Animated.timing(translateY, { toValue: 100, duration: 300, useNativeDriver: true }),
           Animated.timing(opacity, { toValue: 0, duration: 300, useNativeDriver: true }),
-        ]).start(() => onHide());
+        ]).start(() => onHideRef.current());
       }, duration);
 
       return () => clearTimeout(timer);
     }
-  }, [visible]);
+  }, [visible, duration, translateY, opacity]);
 
   if (!visible) return null;
 

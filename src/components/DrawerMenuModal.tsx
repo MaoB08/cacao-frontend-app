@@ -39,7 +39,7 @@ export const DrawerMenuModal: React.FC<DrawerMenuModalProps> = ({
   navigation,
   currentRoute,
 }) => {
-  const { perfil } = usePerfilStore();
+  const perfil = usePerfilStore((s) => s.perfil);
   const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
 
   const getScaledFont = (size: number) => size * escalaTexto;

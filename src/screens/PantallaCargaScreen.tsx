@@ -16,7 +16,7 @@ import { CultivIALogo } from '../components/CultivIALogo';
 export const PantallaCargaScreen = ({ route, navigation }: any) => {
   const { imageUri } = route.params || {};
   const { colores, escalaTexto } = useAccesibilidad();
-  const { ejecutarAnalisis } = useDiagnosticoStore();
+  const ejecutarAnalisis = useDiagnosticoStore((s) => s.ejecutarAnalisis);
   const user = useAuthStore((state) => state.user);
 
   const nombreFinca = user?.nombreFinca ? user.nombreFinca.toUpperCase() : 'MI FINCA CACAOTERA';
@@ -106,6 +106,7 @@ export const PantallaCargaScreen = ({ route, navigation }: any) => {
       isMounted = false;
       clearInterval(interval);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el análisis y las animaciones deben ejecutarse una sola vez por imagen.
   }, []);
 
   const progressBarWidth = progressAnim.interpolate({

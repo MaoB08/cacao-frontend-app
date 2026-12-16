@@ -5,6 +5,7 @@ import { useAccesibilidad, TamanoTextoType } from '../contexts/AccesibilidadCont
 import { usePerfilStore } from '../store/usePerfilStore';
 import { ChevronLeftIcon } from '../components/Icons';
 import { Toast } from '../components/Toast';
+import { useShallow } from 'zustand/react/shallow';
 
 export const ConfiguracionScreen = ({ navigation }: any) => {
   const {
@@ -20,7 +21,9 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
     setBotonesGrandes,
   } = useAccesibilidad();
 
-  const { perfil, updatePerfil } = usePerfilStore();
+  const { perfil, updatePerfil } = usePerfilStore(
+    useShallow((s) => ({ perfil: s.perfil, updatePerfil: s.updatePerfil })),
+  );
   const [notif, setNotif] = useState(perfil ? perfil.notificacionesActivas : true);
   const [toastVisible, setToastVisible] = useState(false);
 

@@ -389,7 +389,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
                   const isMax = item.precioKg === priceData.maximoMesKg;
 
                   return (
-                    <View key={idx} style={styles.chartBarCol}>
+                    <View key={item.fecha} style={styles.chartBarCol}>
                       <Text style={[styles.chartBarPrice, { fontSize: getScaledFont(9), color: isMax ? '#2e7d32' : colores.outline }]}>
                         ${(item.precioKg / 1000).toFixed(1)}k
                       </Text>
@@ -603,9 +603,9 @@ export const PagosVentasScreen = ({ navigation }: any) => {
               ubicacion: 'Centros de recepción municipal de cacao fino y corriente',
               nota: 'Consultar precio diario de compra en pizarra antes de despachar carga.',
             },
-          ].map((item, index) => (
+          ].map((item) => (
             <View
-              key={index}
+              key={item.nombre}
               style={[styles.card, styles.acopioCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
             >
               <Text style={[styles.acopioName, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
@@ -641,8 +641,8 @@ export const PagosVentasScreen = ({ navigation }: any) => {
             'Asegúrate de fermentar el grano entre 5 y 6 días en cajones de madera para lograr el aroma óptimo.',
             'Seca el cacao al sol hasta alcanzar una humedad máxima del 7% para evitar castigos en el precio.',
             'Clasifica y separa el grano pasilla o dañado antes de llevarlo al centro de acopio.',
-          ].map((tip, idx) => (
-            <View key={idx} style={styles.tipItem}>
+          ].map((tip) => (
+            <View key={tip} style={styles.tipItem}>
               <Text style={{ fontSize: getScaledFont(14), color: colores.primary, marginRight: 8 }}>•</Text>
               <Text style={[styles.tipText, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
                 {tip}

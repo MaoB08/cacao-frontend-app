@@ -35,7 +35,7 @@ function AppContent() {
   // 1. Cargar la sesión desde Secure Store al iniciar la app
   useEffect(() => {
     loadSession();
-  }, []);
+  }, [loadSession]);
 
   // 2. Suscribirse a cambios en la conectividad a Internet
   useEffect(() => {
@@ -44,7 +44,7 @@ function AppContent() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [setConnected]);
 
   // Pantalla de carga mientras se recupera la sesión persistida
   if (isInitializing) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -63,28 +63,38 @@ export const LoginScreen = ({ navigation }: any) => {
     }
   });
 
+  const biometricAuthRef = useRef<() => void>(() => {});
+
   useEffect(() => {
+    let cancelled = false;
+    let autoTimer: ReturnType<typeof setTimeout> | undefined;
     const checkBiometrics = async () => {
       const available = await biometricService.isBiometricsAvailable();
       const configured = await biometricService.isBiometricsEnabled();
+      if (cancelled) return;
       setIsBiometricAvailable(available);
       setIsBiometricConfigured(configured);
 
       // Prefill email if there's a saved email from biometrics configuration
       const savedEmail = await biometricService.getSavedEmail();
+      if (cancelled) return;
       if (savedEmail) {
         setValue('identifier', savedEmail);
       }
 
       // Auto-trigger biometric authentication if enabled
       if (available && configured) {
-        setTimeout(() => {
-          handleBiometricAuth();
+        autoTimer = setTimeout(() => {
+          biometricAuthRef.current();
         }, 600);
       }
     };
     checkBiometrics();
-  }, []);
+    return () => {
+      cancelled = true;
+      if (autoTimer) clearTimeout(autoTimer);
+    };
+  }, [setValue]);
 
   const handleBiometricAuth = async () => {
     setLoading(true);
@@ -116,6 +126,8 @@ export const LoginScreen = ({ navigation }: any) => {
       setLoading(false);
     }
   };
+
+  biometricAuthRef.current = handleBiometricAuth;
 
   const handleBiometricPress = async () => {
     if (biometricService.isRunningInExpoGo()) {

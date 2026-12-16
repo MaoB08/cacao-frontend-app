@@ -12,10 +12,13 @@ import {
 } from '../components/Icons';
 import { ExpertosListSkeleton } from '../components/SkeletonLoader';
 import { abrirWhatsApp } from '../utils/whatsapp';
+import { useShallow } from 'zustand/react/shallow';
 
 export const ChatExpertoScreen = ({ route, navigation }: any) => {
-  const { expertos, especialidades, loading, fetchExpertos, fetchEspecialidades, iniciarChat } = useExpertosStore();
-  const { perfil } = usePerfilStore();
+  const { expertos, especialidades, loading, fetchExpertos, fetchEspecialidades, iniciarChat } = useExpertosStore(
+    useShallow((s) => ({ expertos: s.expertos, especialidades: s.especialidades, loading: s.loading, fetchExpertos: s.fetchExpertos, fetchEspecialidades: s.fetchEspecialidades, iniciarChat: s.iniciarChat })),
+  );
+  const perfil = usePerfilStore((s) => s.perfil);
   const { escalaTexto, escalaBoton, colores, botonesGrandes } = useAccesibilidad();
 
   const diagnosticoAdjunto = route?.params?.diagnosticoAdjunto;
@@ -40,9 +43,10 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
     ]);
   }, [fetchExpertos, fetchEspecialidades, selectedSpec, search]);
 
+  // Especialidades una vez al montar; los expertos los carga el efecto con debounce.
   useEffect(() => {
-    loadData();
-  }, [fetchEspecialidades]); // Run once on mount to get specialties
+    fetchEspecialidades();
+  }, [fetchEspecialidades]);
 
   const onRefresh = async () => {
     setRefreshing(true);

@@ -153,7 +153,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
       setModalFotoVisible(true);
       navigation.setParams({ nuevaFotoUri: undefined });
     }
-  }, [route?.params?.nuevaFotoUri]);
+  }, [route?.params?.nuevaFotoUri, navigation]);
 
   // Cronómetro dinámico
   useEffect(() => {

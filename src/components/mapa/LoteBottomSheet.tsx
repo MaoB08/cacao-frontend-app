@@ -48,7 +48,7 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
       tension: 65,
       friction: 11,
     }).start();
-  }, [visible]);
+  }, [visible, translateY]);
 
   if (!lote) return null;
 

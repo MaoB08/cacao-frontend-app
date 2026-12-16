@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { usePerfilStore } from '../store/usePerfilStore';
 import { ChevronLeftIcon, BellIcon, ShieldIcon, CalendarIcon } from '../components/Icons';
+import { useShallow } from 'zustand/react/shallow';
 
 interface NotificacionItem {
   id: string;
@@ -16,7 +17,9 @@ interface NotificacionItem {
 
 export const NotificacionesScreen = ({ navigation }: any) => {
   const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
-  const { perfil, updatePerfil } = usePerfilStore();
+  const { perfil, updatePerfil } = usePerfilStore(
+    useShallow((s) => ({ perfil: s.perfil, updatePerfil: s.updatePerfil })),
+  );
 
   const [notificaciones, setNotificaciones] = useState<NotificacionItem[]>([
     {

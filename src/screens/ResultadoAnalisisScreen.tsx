@@ -24,10 +24,13 @@ import {
   CameraIcon,
 } from '../components/Icons';
 import { resolveMediaUrl, getAuthorizedImageSource } from '../utils/mediaUtils';
+import { useShallow } from 'zustand/react/shallow';
 
 export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
   const { colores, escalaTexto, botonesGrandes } = useAccesibilidad();
-  const { currentDiagnosis, currentImageUri, guardarEnHistorial } = useDiagnosticoStore();
+  const { currentDiagnosis, currentImageUri, guardarEnHistorial } = useDiagnosticoStore(
+    useShallow((s) => ({ currentDiagnosis: s.currentDiagnosis, currentImageUri: s.currentImageUri, guardarEnHistorial: s.guardarEnHistorial })),
+  );
   const accessToken = useAuthStore((s) => s.accessToken);
 
   const [guardado, setGuardado] = useState(false);

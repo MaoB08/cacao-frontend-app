@@ -268,7 +268,7 @@ export const AyudaCategoriaScreen = ({ route, navigation }: any) => {
                       Pasos recomendados:
                     </Text>
                     {art.pasos.map((paso, idx) => (
-                      <View key={idx} style={styles.pasoRow}>
+                      <View key={paso} style={styles.pasoRow}>
                         <View style={[styles.pasoBullet, { backgroundColor: colores.primary }]}>
                           <Text style={styles.pasoBulletText}>{idx + 1}</Text>
                         </View>

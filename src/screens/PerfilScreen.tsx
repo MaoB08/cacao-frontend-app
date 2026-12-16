@@ -15,9 +15,12 @@ import {
 import { ProfileSkeleton } from '../components/SkeletonLoader';
 import { CultivIALogo } from '../components/CultivIALogo';
 import { resolveMediaUrl } from '../utils/mediaUtils';
+import { useShallow } from 'zustand/react/shallow';
 
 export const PerfilScreen = ({ navigation }: any) => {
-  const { perfil, loading, fetchPerfil, updateFoto, updatePerfil, logout } = usePerfilStore();
+  const { perfil, loading, fetchPerfil, updateFoto, updatePerfil, logout } = usePerfilStore(
+    useShallow((s) => ({ perfil: s.perfil, loading: s.loading, fetchPerfil: s.fetchPerfil, updateFoto: s.updateFoto, updatePerfil: s.updatePerfil, logout: s.logout })),
+  );
   const { escalaTexto, escalaBoton, colores, botonesGrandes } = useAccesibilidad();
   const [refreshing, setRefreshing] = useState(false);
 

@@ -110,6 +110,7 @@ export const CrearLoteScreen = () => {
         500
       );
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo interesa reaccionar a un punto nuevo (longitud), no a cada nueva referencia del array.
   }, [tracker.coordenadas.length, tracker.estado]);
 
   const handleCrearFinca = useCallback(async () => {

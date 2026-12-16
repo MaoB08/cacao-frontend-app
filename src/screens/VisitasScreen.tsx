@@ -123,6 +123,7 @@ export const VisitasScreen = ({ navigation, route }: any) => {
 
   useEffect(() => {
     cargarVisitas(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- carga inicial única; cargarVisitas cambia con `page` y re-ejecutarlo reiniciaría la lista al paginar.
   }, []);
 
   const onRefresh = useCallback(() => {

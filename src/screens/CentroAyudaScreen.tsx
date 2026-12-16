@@ -54,7 +54,7 @@ const getCategoryIcon = (icono: string, color: string, size = 24) => {
 };
 
 export const CentroAyudaScreen = ({ navigation }: any) => {
-  const { perfil } = usePerfilStore();
+  const perfil = usePerfilStore((s) => s.perfil);
   const { escalaTexto, escalaBoton, colores, botonesGrandes } = useAccesibilidad();
 
   const [categorias, setCategorias] = useState<Categoria[]>([]);

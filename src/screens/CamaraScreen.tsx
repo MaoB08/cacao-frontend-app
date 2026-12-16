@@ -22,16 +22,16 @@ import {
   CheckIcon,
 } from '../components/Icons';
 import { CultivIALogo } from '../components/CultivIALogo';
+import { useShallow } from 'zustand/react/shallow';
 
 export const CamaraScreen = ({ navigation, route }: any) => {
   const visitaId = route?.params?.visitaId;
   const loteId = route?.params?.loteId;
   const [subiendoAVisita, setSubiendoAVisita] = useState(false);
   const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
-  const {
-    currentImageUri,
-    setCurrentImageUri,
-  } = useDiagnosticoStore();
+  const { currentImageUri, setCurrentImageUri } = useDiagnosticoStore(
+    useShallow((s) => ({ currentImageUri: s.currentImageUri, setCurrentImageUri: s.setCurrentImageUri })),
+  );
 
   const [localImage, setLocalImage] = useState<string | null>(currentImageUri);
 
