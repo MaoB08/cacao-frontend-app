@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { useDiagnosticoStore } from '../store/useDiagnosticoStore';
+import { useAuthStore } from '../store/useAuthStore';
 import { DiagnosticoResult } from '../types/diagnostico';
 import {
   ArrowLeftIcon,
@@ -22,11 +23,12 @@ import {
   SparklesIcon,
   CameraIcon,
 } from '../components/Icons';
-import { resolveMediaUrl } from '../utils/mediaUtils';
+import { resolveMediaUrl, getAuthorizedImageSource } from '../utils/mediaUtils';
 
 export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
   const { colores, escalaTexto, botonesGrandes } = useAccesibilidad();
   const { currentDiagnosis, currentImageUri, guardarEnHistorial } = useDiagnosticoStore();
+  const accessToken = useAuthStore((s) => s.accessToken);
 
   const [guardado, setGuardado] = useState(false);
 
@@ -137,7 +139,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
         <View style={styles.imageContainer}>
           {imageUriDisplay && !imageError ? (
             <Image
-              source={{ uri: imageUriDisplay }}
+              source={getAuthorizedImageSource(imageUriDisplay, accessToken) || { uri: imageUriDisplay }}
               style={styles.fullWidthImage}
               resizeMode="cover"
               onError={() => {
@@ -315,7 +317,18 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
             </TouchableOpacity>
           </View>
 
-          {/* Trazabilidad del Modelo */}
+          {/* Trazabilidad y Alcance Agronómico del Modelo */}
+          <View style={[styles.scopeNoticeBox, { backgroundColor: colores.surfaceContainer, borderColor: colores.outlineVariant }]}>
+            <Text style={[styles.scopeNoticeTitle, { fontSize: getScaledFont(12), color: colores.onSurface }]}>
+              Alcance y limitaciones del análisis automatizado
+            </Text>
+            <Text style={[styles.scopeNoticeText, { fontSize: getScaledFont(11), color: colores.onSurfaceVariant }]}>
+              {!diagnostico.concluyente
+                ? 'Resultado no concluyente: la confianza no superó el umbral de referencia. Toma otra foto con luz natural o consulta a un experto.'
+                : 'Este modelo clasifica únicamente signos visuales de moniliasis en mazorca de cacao (sana y etapas inicial/intermedia/avanzada). Es una estimación de apoyo con umbral provisional y no sustituye evaluación técnica presencial para otras plagas o enfermedades.'}
+            </Text>
+          </View>
+
           {diagnostico.modelVersion && (
             <View style={styles.modelVersionContainer}>
               <Text style={[styles.modelVersionText, { fontSize: getScaledFont(11), color: colores.outline }]}>
@@ -593,12 +606,25 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   modelVersionContainer: {
-    marginTop: 20,
+    marginTop: 12,
     alignItems: 'center',
     paddingVertical: 8,
   },
   modelVersionText: {
     textAlign: 'center',
     fontStyle: 'italic',
+  },
+  scopeNoticeBox: {
+    marginTop: 16,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  scopeNoticeTitle: {
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  scopeNoticeText: {
+    lineHeight: 16,
   },
 });

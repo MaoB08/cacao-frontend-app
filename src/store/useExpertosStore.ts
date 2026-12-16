@@ -10,6 +10,7 @@ export interface Experto {
   fotoPerfil: string | null;
   disponible: boolean;
   tiempoEspera: number | null;
+  telefono?: string | null;
 }
 
 interface ExpertosState {

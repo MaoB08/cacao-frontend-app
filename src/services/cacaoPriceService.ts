@@ -16,6 +16,8 @@ export interface CacaoPriceData {
   esPositiva: boolean;
   fechaActualizacion: string;
   historico30Dias: DailyPricePoint[];
+  fuente: string;
+  esEstimacionReferencia: boolean;
 }
 
 // Datos de respaldo por si no hay conexión a la API o internet
@@ -33,6 +35,8 @@ const FALLBACK_PRICE_DATA: CacaoPriceData = {
     hour: '2-digit',
     minute: '2-digit',
   }),
+  fuente: 'Referencia estimada local (sin conexión en tiempo real)',
+  esEstimacionReferencia: true,
   historico30Dias: [
     { fecha: '01', diaNombre: '01', precioKg: 14100 },
     { fecha: '05', diaNombre: '05', precioKg: 14350 },
@@ -111,6 +115,8 @@ export const fetchCacaoPrices = async (): Promise<CacaoPriceData> => {
           minute: '2-digit',
         }),
         historico30Dias: historicoPoints.length > 0 ? historicoPoints : FALLBACK_PRICE_DATA.historico30Dias,
+        fuente: 'Mercado Internacional (Futuros NY CC=F & USD/COP referencia)',
+        esEstimacionReferencia: true,
       };
     }
 

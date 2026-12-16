@@ -50,12 +50,35 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
     setRefreshing(false);
   };
 
-  const handleStartChat = async (expertoId: string, nombre: string, disponible: boolean, tiempoEspera: number | null) => {
-    let msg = `Hola Ing. ${nombre}, le escribo desde CacaoScan solicitando asesoría técnica agronómica para mi cultivo de cacao.`;
+  const handleStartChat = (exp: any) => {
+    const telefono = exp.telefono;
+    if (!telefono) {
+      Alert.alert(
+        'Contacto no disponible',
+        `El Ing. ${exp.nombre} no tiene un canal de contacto directo disponible en este momento. Puede consultar las preguntas frecuentes o solicitar una visita técnica.`,
+        [{ text: 'Entendido' }]
+      );
+      return;
+    }
+
+    let msg = `Hola Ing. ${exp.nombre}, le escribo desde CultivIA solicitando asesoría técnica agronómica para mi cultivo de cacao.`;
     if (diagnosticoAdjunto?.enfermedadDetectada) {
       msg += ` En mi última evaluación se detectó posible ${diagnosticoAdjunto.enfermedadDetectada}.`;
     }
-    await abrirWhatsApp('3101234567', msg);
+
+    Alert.alert(
+      'Confirmar contacto externo',
+      `¿Desea abrir WhatsApp para contactar al Ing. ${exp.nombre} al número ${telefono}?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { 
+          text: 'Abrir WhatsApp', 
+          onPress: async () => {
+            await abrirWhatsApp(telefono, msg);
+          }
+        }
+      ]
+    );
   };
 
   const getScaledFont = (size: number) => size * escalaTexto;
@@ -213,7 +236,7 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
                           paddingHorizontal: 14,
                         }
                       ]}
-                      onPress={() => handleStartChat(exp.id, exp.nombre, exp.disponible, exp.tiempoEspera)}
+                      onPress={() => handleStartChat(exp)}
                       accessibilityLabel={`Contactar al Ing. ${exp.nombre} por WhatsApp`}
                     >
                       <WhatsAppIcon color="#ffffff" size={16} />

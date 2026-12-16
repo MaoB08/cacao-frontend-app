@@ -2,7 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
-import { resolveMediaUrl, getServerBaseUrl } from '../utils/mediaUtils';
+import { resolveMediaUrl, getServerBaseUrl, getAuthorizedImageSource } from '../utils/mediaUtils';
 import { api } from '../services/api';
 
 describe('mediaUtils', () => {
@@ -46,5 +46,17 @@ describe('mediaUtils', () => {
     api.defaults.baseURL = 'http://localhost:8080/api/v1';
     expect(resolveMediaUrl('fruto_cacao.jpg'))
       .toBe('http://localhost:8080/uploads/diagnosticos/fruto_cacao.jpg');
+  });
+
+  test('getAuthorizedImageSource adjunta Authorization solo en rutas protegidas', () => {
+    api.defaults.baseURL = 'http://192.168.1.15:8080/api/v1';
+    expect(getAuthorizedImageSource('/api/v1/diagnosticos/archivo/f1.jpg', 'jwt-token-123')).toEqual({
+      uri: 'http://192.168.1.15:8080/api/v1/diagnosticos/archivo/f1.jpg',
+      headers: { Authorization: 'Bearer jwt-token-123' },
+    });
+    expect(getAuthorizedImageSource('/uploads/perfil/user.jpg', 'jwt-token-123')).toEqual({
+      uri: 'http://192.168.1.15:8080/uploads/perfil/user.jpg',
+    });
+    expect(getAuthorizedImageSource(null, 'jwt-token-123')).toBeUndefined();
   });
 });

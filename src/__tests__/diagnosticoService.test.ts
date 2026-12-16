@@ -28,7 +28,7 @@ describe('diagnosticoService', () => {
       probabilidad: 0.88,
       confianza: '88.0%',
       severidad: 'Baja — abultamientos o deformaciones visibles',
-      modelVersion: 'monilia-efficientnet_b0-0.1.0',
+      modelVersion: 'monilia-mobilenet_v3_large-0.1.0',
       concluyente: true,
       recomendaciones: [],
     };
@@ -47,7 +47,7 @@ describe('diagnosticoService', () => {
     );
     expect(result).toEqual(mockResult);
     expect(result.codigoClase).toBe('monilia_m1');
-    expect(result.modelVersion).toBe('monilia-efficientnet_b0-0.1.0');
+    expect(result.modelVersion).toBe('monilia-mobilenet_v3_large-0.1.0');
   });
 
   it('analizarImagen propaga error si el backend falla (no inventa resultados simulados)', async () => {
@@ -70,7 +70,7 @@ describe('diagnosticoService', () => {
       probabilidad: 0.96,
       confianza: '96.0%',
       severidad: 'Nula',
-      modelVersion: 'monilia-efficientnet_b0-0.1.0',
+      modelVersion: 'monilia-mobilenet_v3_large-0.1.0',
       concluyente: true,
       recomendaciones: [],
     };

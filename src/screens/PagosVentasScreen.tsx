@@ -352,7 +352,10 @@ export const PagosVentasScreen = ({ navigation }: any) => {
               </View>
 
               <Text style={[styles.priceHeroFooter, { fontSize: getScaledFont(10) }]}>
-                Actualizado: {priceData?.fechaActualizacion} • Fuente: Mercado Internacional & Fedecacao
+                Actualizado: {priceData?.fechaActualizacion} • Fuente: {priceData?.fuente || 'Referencia estimada'}
+              </Text>
+              <Text style={[styles.priceHeroFooter, { fontSize: getScaledFont(9), marginTop: 2, fontStyle: 'italic', opacity: 0.85 }]}>
+                * Precio de referencia orientativo. No constituye cotización comercial vinculante de compraventa.
               </Text>
             </View>
 
@@ -579,7 +582,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
         {/* ======================================================== */}
         <View style={[styles.sectionHeader, { marginTop: 24 }]}>
           <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
-            🏢 Puntos de Acopio & Cooperativas
+            🏢 Canales de Comercialización (Referencia)
           </Text>
         </View>
 
@@ -587,21 +590,18 @@ export const PagosVentasScreen = ({ navigation }: any) => {
           {[
             {
               nombre: 'Comité de Cacaoteros (Fedecacao)',
-              ubicacion: 'Centro de Acopio Regional',
-              telefono: '+57 310 555 0192',
-              horario: 'Lun - Vie: 7:00 AM - 4:00 PM',
+              ubicacion: 'Puntos de acopio gremiales en zonas cacaoteras',
+              nota: 'Verificar sede y horario municipal vigente directamente con Fedecacao.',
             },
             {
               nombre: 'Compañía Nacional de Chocolates',
-              ubicacion: 'Agencia de Compra Directa',
-              telefono: '+57 318 444 9800',
-              horario: 'Lun - Sáb: 6:30 AM - 5:00 PM',
+              ubicacion: 'Agencias regionales de compra directa de grano seco',
+              nota: 'Confirmar requisitos de fermentación y humedad en su agencia local.',
             },
             {
-              nombre: 'Cooperativa de Agricultores CasaLuker',
-              ubicacion: 'Punto de Recepción de Cacao Fino',
-              telefono: '+57 312 888 3421',
-              horario: 'Lun - Vie: 7:30 AM - 4:30 PM',
+              nombre: 'Cooperativas y Asociaciones Locales',
+              ubicacion: 'Centros de recepción municipal de cacao fino y corriente',
+              nota: 'Consultar precio diario de compra en pizarra antes de despachar carga.',
             },
           ].map((item, index) => (
             <View
@@ -620,7 +620,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
               <View style={styles.acopioRow}>
                 <PhoneIcon color={colores.primary} size={16} />
                 <Text style={[styles.acopioText, { fontSize: getScaledFont(12), color: colores.primary, fontWeight: '600' }]}>
-                  {item.telefono} ({item.horario})
+                  {item.nota}
                 </Text>
               </View>
             </View>

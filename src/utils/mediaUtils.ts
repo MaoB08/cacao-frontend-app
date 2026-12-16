@@ -67,3 +67,32 @@ export const resolveMediaUrl = (uri?: string | null): string | null => {
 
   return clean;
 };
+
+/**
+ * Construye el objeto `source` para React Native `<Image>`, adjuntando el header
+ * Authorization Bearer cuando la URL apunta a endpoints protegidos del backend.
+ */
+export const getAuthorizedImageSource = (
+  uri?: string | null,
+  accessToken?: string | null
+): { uri: string; headers?: Record<string, string> } | undefined => {
+  const resolved = resolveMediaUrl(uri);
+  if (!resolved) {
+    return undefined;
+  }
+
+  const requiereAuth =
+    resolved.includes('/api/v1/diagnosticos/') ||
+    resolved.includes('/api/v1/visitas/') ||
+    resolved.includes('/uploads/diagnosticos/') ||
+    resolved.includes('/uploads/visitas/');
+
+  if (requiereAuth && accessToken) {
+    return {
+      uri: resolved,
+      headers: { Authorization: `Bearer ${accessToken}` },
+    };
+  }
+
+  return { uri: resolved };
+};

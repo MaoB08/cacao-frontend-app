@@ -14,6 +14,7 @@ import {
 } from '../components/Icons';
 import { ProfileSkeleton } from '../components/SkeletonLoader';
 import { CultivIALogo } from '../components/CultivIALogo';
+import { resolveMediaUrl } from '../utils/mediaUtils';
 
 export const PerfilScreen = ({ navigation }: any) => {
   const { perfil, loading, fetchPerfil, updateFoto, updatePerfil, logout } = usePerfilStore();
@@ -191,9 +192,10 @@ export const PerfilScreen = ({ navigation }: any) => {
     telefono: '',
     fotoPerfil: null,
     finca: { nombre: 'Mi Finca', departamento: '', municipio: '', hectareas: 0 },
-    estadisticas: { totalAnalisis: 0, estadoSaludPorcentaje: 92, estadoSaludEtiqueta: 'Excelente' },
+    estadisticas: { totalAnalisis: 0, estadoSaludPorcentaje: 0, estadoSaludEtiqueta: 'Sin datos' },
     versionApp: '1.0.0'
   };
+  const fotoPerfilUri = resolveMediaUrl(p.fotoPerfil);
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
@@ -225,8 +227,8 @@ export const PerfilScreen = ({ navigation }: any) => {
         {/* Identidad */}
         <View style={styles.identityCard}>
           <TouchableOpacity style={styles.avatarContainer} onPress={handleChangePhoto}>
-            {p.fotoPerfil ? (
-              <Image source={{ uri: p.fotoPerfil }} style={styles.avatar} />
+            {fotoPerfilUri ? (
+              <Image source={{ uri: fotoPerfilUri }} style={styles.avatar} />
             ) : (
               <View style={[styles.avatarPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
                 <Text style={[styles.avatarLetter, { fontSize: getScaledFont(36), color: colores.primary }]}>

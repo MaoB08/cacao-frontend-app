@@ -104,14 +104,34 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
   };
 
   const handleSupportAction = (type: string) => {
+    const soporteTelefono = process.env.EXPO_PUBLIC_SOPORTE_TELEFONO?.trim();
+    if (!soporteTelefono) {
+      Alert.alert(
+        'Canal de soporte no configurado',
+        'El número directo de soporte no está configurado en este entorno. Consulta las guías de ayuda o comunícate con tu agrónomo asignado.',
+        [{ text: 'Entendido' }]
+      );
+      return;
+    }
+
+    const msg = 'Hola, me comunico desde la app CultivIA solicitando asistencia técnica.';
+
     Alert.alert(
-      'Soporte Técnico',
-      `¿Deseas contactar a soporte vía ${type}?`,
+      'Soporte Técnico CultivIA',
+      `¿Deseas comunicarte con el equipo de soporte técnico vía ${type}?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         { 
-          text: 'Contactar', 
-          onPress: () => Alert.alert('Redirección', 'Aquí se abriría el canal de comunicación correspondiente.') 
+          text: type === 'WhatsApp' ? 'Abrir WhatsApp' : 'Llamar', 
+          onPress: async () => {
+            if (type === 'WhatsApp') {
+              const { abrirWhatsApp } = require('../utils/whatsapp');
+              await abrirWhatsApp(soporteTelefono, msg);
+            } else {
+              const { llamarTelefono } = require('../utils/whatsapp');
+              await llamarTelefono(soporteTelefono);
+            }
+          } 
         }
       ]
     );

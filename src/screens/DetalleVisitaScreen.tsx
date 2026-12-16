@@ -32,8 +32,9 @@ import {
   WhatsAppIcon,
 } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
+import { useAuthStore } from '../store/useAuthStore';
 import { abrirWhatsApp, llamarTelefono } from '../utils/whatsapp';
-import { resolveMediaUrl } from '../utils/mediaUtils';
+import { getAuthorizedImageSource } from '../utils/mediaUtils';
 
 const getEstadoBadgeStyle = (estado: EstadoVisita) => {
   switch (estado) {
@@ -666,11 +667,14 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
           {visita.imagenes && visita.imagenes.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
               {visita.imagenes.map((img) => {
-                const fotoUri = resolveMediaUrl(img.imagenUrl || img.url);
+                const fotoSource = getAuthorizedImageSource(
+                  img.imagenUrl || img.url,
+                  useAuthStore.getState().accessToken
+                );
                 return (
                   <View key={img.id} style={styles.imageThumb}>
-                    {fotoUri ? (
-                      <Image source={{ uri: fotoUri }} style={styles.imagePhoto} resizeMode="cover" />
+                    {fotoSource ? (
+                      <Image source={fotoSource} style={styles.imagePhoto} resizeMode="cover" />
                     ) : (
                       <View style={[styles.imagePhoto, { backgroundColor: colores.surfaceContainer, alignItems: 'center', justifyContent: 'center' }]}>
                         <ImageIcon color={colores.outline} size={24} />

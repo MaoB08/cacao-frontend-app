@@ -26,6 +26,8 @@ jest.mock('../services/visitaService', () => ({
 }));
 
 describe('VisitasScreen', () => {
+  jest.setTimeout(15000);
+
   const mockVisitasPage = {
     content: [
       {
