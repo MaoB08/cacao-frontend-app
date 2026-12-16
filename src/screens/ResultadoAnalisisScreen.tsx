@@ -268,7 +268,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
                       {rec.titulo}
                     </Text>
                     <Text style={[styles.recomendacionDesc, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant }]}>
-                      "{rec.descripcion}"
+                      {`"${rec.descripcion}"`}
                     </Text>
                   </View>
                 </View>

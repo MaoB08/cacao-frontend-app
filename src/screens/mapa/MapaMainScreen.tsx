@@ -282,7 +282,7 @@ export const MapaMainScreen = () => {
               Sin lotes registrados
             </Text>
             <Text style={[styles.emptySubtitle, { color: colores.onSurfaceVariant, fontSize: 13 * escalaTexto }]}>
-              Presiona "Crear lote" y camina alrededor{'\n'}de tu terreno para delimitarlo.
+              Presiona “Crear lote” y camina alrededor{'\n'}de tu terreno para delimitarlo.
             </Text>
           </View>
         </View>

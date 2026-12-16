@@ -3,35 +3,58 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { useAuthStore } from '../store/useAuthStore';
 
-// URL del backend configurada dinámicamente (Soporta Dispositivos Físicos en Wi-Fi, Web, Android e iOS)
-const getApiUrl = () => {
-  // 1. En desarrollo con Expo Go o Dev Client, detectar automáticamente la IP del host Metro
-  try {
-    const hostUri = Constants?.expoConfig?.hostUri || Constants?.manifest2?.extra?.expoGo?.developer?.tool;
-    if (hostUri) {
-      const hostIp = hostUri.split(':')[0];
-      if (hostIp && hostIp !== 'localhost' && hostIp !== '127.0.0.1' && !hostIp.includes('exp.direct')) {
-        return `http://${hostIp}:8080/api/v1`;
-      }
+/**
+ * URL del backend.
+ * 1. EXPO_PUBLIC_API_URL (definida en .env o en el perfil de EAS) siempre tiene prioridad.
+ * 2. Solo en desarrollo: IP del host de Metro (Expo Go / Dev Client en Wi-Fi).
+ * 3. Solo en desarrollo: fallback por plataforma (localhost / 10.0.2.2).
+ * En builds de release la URL es obligatoria y debe usar HTTPS.
+ */
+export const resolveApiUrl = (
+  envUrl: string | undefined,
+  isDev: boolean,
+  hostUri: string | undefined,
+  platform: string,
+): string => {
+  const explicit = envUrl?.trim();
+
+  if (!isDev) {
+    if (!explicit) {
+      throw new Error('EXPO_PUBLIC_API_URL no está definida para el build de release.');
     }
-  } catch (e) {
-    // Continuar si falla la lectura de expo-constants
+    if (!explicit.toLowerCase().startsWith('https://')) {
+      throw new Error('EXPO_PUBLIC_API_URL debe usar HTTPS en builds de release.');
+    }
+    return explicit;
   }
 
-  // 2. Variable de entorno explícita (definida en .env)
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+  if (explicit) return explicit;
+
+  if (hostUri) {
+    const hostIp = hostUri.split(':')[0];
+    if (hostIp && hostIp !== 'localhost' && hostIp !== '127.0.0.1' && !hostIp.includes('exp.direct')) {
+      return `http://${hostIp}:8080/api/v1`;
+    }
   }
 
-  // 3. Fallback por plataforma
-  if (Platform.OS === 'web' || Platform.OS === 'ios') {
+  if (platform === 'web' || platform === 'ios') {
     return 'http://localhost:8080/api/v1';
   }
   return 'http://10.0.2.2:8080/api/v1';
 };
 
-const API_URL = getApiUrl();
-console.log('🔗 Conectando al Backend CultivIA en:', API_URL);
+const readMetroHostUri = (): string | undefined => {
+  try {
+    return Constants?.expoConfig?.hostUri || Constants?.manifest2?.extra?.expoGo?.developer?.tool;
+  } catch (e) {
+    return undefined;
+  }
+};
+
+const API_URL = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__, readMetroHostUri(), Platform.OS);
+if (__DEV__) {
+  console.log('🔗 Conectando al Backend CultivIA en:', API_URL);
+}
 
 export const api = axios.create({
   baseURL: API_URL,
