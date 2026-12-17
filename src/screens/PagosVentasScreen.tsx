@@ -52,6 +52,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
 
   // Historial de ventas guardadas
   const [ventasGuardadas, setVentasGuardadas] = useState<VentaRegistrada[]>([]);
+  const [guardandoVenta, setGuardandoVenta] = useState(false);
 
   const getScaledFont = (size: number) => size * escalaTexto;
 
@@ -162,18 +163,11 @@ export const PagosVentasScreen = ({ navigation }: any) => {
     const unidadTexto = unidadSeleccionada === 'kg' ? 'Kg' : unidadSeleccionada === 'arroba' ? 'Arrobas (@)' : 'Cargas';
     const tipoGranoTexto = tipoGrano === 'seco' ? 'Seco Fermentado' : tipoGrano === 'baba' ? 'En Baba' : 'Pasilla';
 
-    let ventaGuardadaRes: VentaRegistrada = {
-      id: Date.now().toString() + '_' + Math.random().toString(36).substring(2, 6),
-      fecha: new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }),
-      cantidad: cantNum,
-      unidad: unidadTexto,
-      tipoGrano: tipoGranoTexto,
-      totalEstimado: estimacion.totalFinal,
-    };
-
-    let savedOnBackend = false;
-    let backendErrDetails = '';
-
+    // Solo se registra si el servidor lo confirma. No hay cola de sincronización:
+    // guardar solo en el teléfono haría creer que la venta quedó registrada y
+    // se perdería en la siguiente recarga del historial.
+    if (guardandoVenta) return;
+    setGuardandoVenta(true);
     try {
       const res = await api.post('/ventas', {
         cantidad: cantNum,
@@ -183,46 +177,31 @@ export const PagosVentasScreen = ({ navigation }: any) => {
         totalEstimado: estimacion.totalFinal,
       });
 
-      if (res.data && res.data.id) {
-        savedOnBackend = true;
-        ventaGuardadaRes = {
-          id: res.data.id,
-          fecha: res.data.fecha || ventaGuardadaRes.fecha,
-          cantidad: Number(res.data.cantidad || cantNum),
-          unidad: res.data.unidad || unidadTexto,
-          tipoGrano: res.data.tipoGrano || tipoGranoTexto,
-          totalEstimado: Number(res.data.totalEstimado || estimacion.totalFinal),
-        };
+      if (!res.data?.id) {
+        throw new Error('respuesta sin id');
       }
-    } catch (err: any) {
-      console.log('❌ Petición al backend falló:', JSON.stringify(err, null, 2));
-      backendErrDetails = err?.detalles || err?.mensaje || err?.error || err?.message || 'Error desconocido';
-      if (err?.tipo) {
-        backendErrDetails += ` [${err.tipo}]`;
-      }
-    }
 
-    try {
-      const previas = Array.isArray(ventasGuardadas) ? ventasGuardadas : [];
-      const actualizadas = [ventaGuardadaRes, ...previas];
+      const venta: VentaRegistrada = {
+        id: res.data.id,
+        fecha: res.data.fecha || new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }),
+        cantidad: Number(res.data.cantidad || cantNum),
+        unidad: res.data.unidad || unidadTexto,
+        tipoGrano: res.data.tipoGrano || tipoGranoTexto,
+        totalEstimado: Number(res.data.totalEstimado || estimacion.totalFinal),
+      };
+      const actualizadas = [venta, ...(Array.isArray(ventasGuardadas) ? ventasGuardadas : [])];
       setVentasGuardadas(actualizadas);
-      await safeStorage.setItem(STORAGE_KEY_VENTAS, JSON.stringify(actualizadas));
+      // Copia de lectura para ver el historial sin conexión
+      await safeStorage.setItem(STORAGE_KEY_VENTAS, JSON.stringify(actualizadas)).catch(() => {});
 
-      if (savedOnBackend) {
-        Alert.alert(
-          '¡Venta Registrada en Base de Datos! ☁️',
-          'El registro de la venta se ha guardado correctamente en la base de datos de CultivIA.'
-        );
-      } else {
-        const motivo = backendErrDetails ? ` (${backendErrDetails})` : '';
-        Alert.alert(
-          '¡Venta Guardada Localmente! 📱',
-          `La estimación se ha guardado en la memoria de tu dispositivo${motivo}. Se sincronizará con la base de datos al estar conectado y autenticado.`
-        );
-      }
-    } catch (e: any) {
-      console.error('Error al guardar registro local:', e);
-      Alert.alert('Error', `No se pudo guardar la venta: ${e?.message || 'Error en memoria local'}`);
+      Alert.alert('Venta registrada', 'La venta quedó guardada en tu historial.');
+    } catch {
+      Alert.alert(
+        'No se pudo registrar la venta',
+        'Revisa tu conexión a internet e inténtalo de nuevo. Los datos de la calculadora se conservan.',
+      );
+    } finally {
+      setGuardandoVenta(false);
     }
   };
 
@@ -238,8 +217,10 @@ export const PagosVentasScreen = ({ navigation }: any) => {
           onPress: async () => {
             try {
               await api.delete('/ventas');
-            } catch (e) {
-              console.log('Eliminando ventas localmente...');
+            } catch {
+              // Si el servidor no lo borró, el historial volvería al recargar: no fingir
+              Alert.alert('No se pudo eliminar', 'Revisa tu conexión a internet e inténtalo de nuevo.');
+              return;
             }
             setVentasGuardadas([]);
             await safeStorage.removeItem(STORAGE_KEY_VENTAS);
@@ -531,10 +512,13 @@ export const PagosVentasScreen = ({ navigation }: any) => {
             <TouchableOpacity
               style={[styles.saveCalcBtn, { backgroundColor: colores.primary, height: botonesGrandes ? 52 : 44 }]}
               onPress={handleGuardarVenta}
+              disabled={guardandoVenta}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: guardandoVenta, busy: guardandoVenta }}
             >
               <CheckIcon color="#ffffff" size={18} />
               <Text style={[styles.saveCalcBtnText, { fontSize: getScaledFont(14) }]}>
-                Guardar Registro de Venta
+                {guardandoVenta ? 'Guardando…' : 'Guardar Registro de Venta'}
               </Text>
             </TouchableOpacity>
           </View>

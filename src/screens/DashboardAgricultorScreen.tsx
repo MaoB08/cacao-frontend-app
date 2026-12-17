@@ -19,6 +19,9 @@ import { agricultorVisitaService } from '../services/agricultorVisitaService';
 import { VisitasAgricultorDashboard, ProximaVisitaAgricultor } from '../types/visita';
 import { HistorialVisitasAgricultorModal } from '../components/HistorialVisitasAgricultorModal';
 import { resolveMediaUrl } from '../utils/mediaUtils';
+import { loteService } from '../services/loteService';
+import { obtenerClimaFinca, ResultadoClima } from '../services/climaService';
+import { LoteMapa } from '../types/geo';
 
 interface DiagnosticoInfo {
   id: string;
@@ -51,6 +54,20 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [clima, setClima] = useState<ResultadoClima | null>(null);
+
+  // El clima se carga aparte para no retrasar ni bloquear el dashboard
+  const fetchClima = useCallback(async () => {
+    let lotes: LoteMapa[] = [];
+    try {
+      lotes = await loteService.obtenerMapa();
+    } catch {
+      // Sin lotes: se intentará con la ubicación del dispositivo
+    }
+    setClima(await obtenerClimaFinca(lotes));
+  }, []);
+
+  useEffect(() => { fetchClima(); }, [fetchClima]);
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -82,7 +99,8 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchDashboard();
-  }, [fetchDashboard]);
+    fetchClima();
+  }, [fetchDashboard, fetchClima]);
 
   const getScaledFont = (size: number) => size * escalaTexto;
 
@@ -157,12 +175,48 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
           </View>
         </View>
 
-        {/* Temperature Card */}
-        <View style={[styles.tempCard, { backgroundColor: colores.primary }]}>
+        {/* Clima actual (Open-Meteo) */}
+        <View
+          style={[styles.tempCard, { backgroundColor: colores.primary }]}
+          accessible
+          accessibilityLabel={
+            clima?.estado === 'ok'
+              ? `Clima actual en tu finca: ${clima.clima.temperatura} grados, ${clima.clima.descripcion}`
+              : 'Clima de la finca no disponible'
+          }
+        >
           <ThermometerIcon color="#ffffff" size={22} />
-          <View style={{ marginLeft: 12 }}>
-            <Text style={[styles.tempLabel, { fontSize: getScaledFont(12) }]}>Temperatura actual</Text>
-            <Text style={[styles.tempValue, { fontSize: getScaledFont(18) }]}>28°C — Soleado</Text>
+          <View style={{ marginLeft: 12, flex: 1 }}>
+            <Text style={[styles.tempLabel, { fontSize: getScaledFont(12) }]}>
+              {clima?.estado === 'ok' && clima.clima.origen === 'dispositivo'
+                ? 'Clima actual cerca de ti'
+                : 'Clima actual en tu finca'}
+            </Text>
+            {clima === null ? (
+              <Text style={[styles.tempValue, { fontSize: getScaledFont(16) }]}>Consultando…</Text>
+            ) : clima.estado === 'ok' ? (
+              <>
+                <Text style={[styles.tempValue, { fontSize: getScaledFont(18) }]}>
+                  {clima.clima.temperatura}°C — {clima.clima.descripcion}
+                </Text>
+                {(clima.clima.humedad != null || clima.clima.precipitacionMm != null) && (
+                  <Text style={[styles.tempLabel, { fontSize: getScaledFont(12), marginTop: 2 }]}>
+                    {[
+                      clima.clima.humedad != null ? `Humedad ${clima.clima.humedad}%` : null,
+                      clima.clima.precipitacionMm != null
+                        ? `Lluvia ${clima.clima.precipitacionMm.toLocaleString('es-CO')} mm`
+                        : null,
+                    ].filter(Boolean).join(' · ')}
+                  </Text>
+                )}
+              </>
+            ) : (
+              <Text style={[styles.tempValue, { fontSize: getScaledFont(14) }]}>
+                {clima.estado === 'sin_ubicacion'
+                  ? 'Registra un lote en el Mapa para ver el clima de tu finca'
+                  : 'No se pudo consultar el clima. Desliza hacia abajo para reintentar.'}
+              </Text>
+            )}
           </View>
         </View>
 
@@ -242,7 +296,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
               {visitasDashboard?.proximasVisitas ?? 0}
             </Text>
             <Text style={[styles.visitaKpiLabel, { color: colores.onSurfaceVariant, fontSize: getScaledFont(12) }]}>
-              Próximas visitas
+              Visitas pendientes
             </Text>
           </View>
           <View style={[styles.visitaKpiCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
@@ -280,12 +334,13 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
                     },
                   ]}
                   onPress={() => setModalVisitasVisible(true)}
-                  accessibilityLabel={`Visita técnica agendada para ${fStr}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Visita técnica ${prox.atrasada ? 'atrasada, ' : ''}${prox.estado === 'EN_CURSO' ? 'en curso' : 'programada'} para ${fStr}`}
                 >
                   <View style={styles.proximaCardHeader}>
-                    <View style={[styles.estadoPill, { backgroundColor: prox.estado === 'EN_CURSO' ? '#fef3c7' : '#e0f2fe' }]}>
-                      <Text style={[styles.estadoPillText, { color: prox.estado === 'EN_CURSO' ? '#b45309' : '#0369a1', fontSize: getScaledFont(11) }]}>
-                        {prox.estado === 'EN_CURSO' ? 'En Curso' : 'Programada'}
+                    <View style={[styles.estadoPill, { backgroundColor: prox.atrasada ? '#ffdad6' : prox.estado === 'EN_CURSO' ? '#fef3c7' : '#e0f2fe' }]}>
+                      <Text style={[styles.estadoPillText, { color: prox.atrasada ? '#ba1a1a' : prox.estado === 'EN_CURSO' ? '#b45309' : '#0369a1', fontSize: getScaledFont(11) }]}>
+                        {prox.atrasada ? 'Atrasada' : prox.estado === 'EN_CURSO' ? 'En curso' : 'Programada'}
                       </Text>
                     </View>
                     <Text style={[styles.proximaFecha, { color: colores.primary, fontSize: getScaledFont(13) }]}>
@@ -306,7 +361,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
                     </View>
                     <View style={styles.proximaMetaItem}>
                       <MapPinIcon color={colores.secondary} size={14} />
-                      <Text style={[styles.proximaMetaText, { color: colores.onSurfaceVariant, fontSize: getScaledFont(12) }]} numberOfLines={1}>
+                      <Text style={[styles.proximaMetaText, { color: colores.onSurfaceVariant, fontSize: getScaledFont(12) }]} numberOfLines={2}>
                         {prox.fincaNombre}{prox.loteNombre ? ` • ${prox.loteNombre}` : ''}
                       </Text>
                     </View>
@@ -346,6 +401,27 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
         <Text style={[styles.sectionTitle, { fontSize: getScaledFont(20), color: colores.onSurface }]}>
           Diagnósticos Recientes
         </Text>
+        {d.diagnosticosRecientes.length === 0 && (
+          <TouchableOpacity
+            style={[styles.emptyVisitasCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
+            onPress={() => navigation.navigate('Cámara')}
+            accessibilityRole="button"
+            accessibilityLabel="Aún no tienes diagnósticos. Escanear tu primera mazorca"
+          >
+            <View style={[styles.emptyIconCircle, { backgroundColor: colores.surfaceContainer }]}>
+              <CameraIcon color={colores.primary} size={20} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={[styles.emptyVisitaTitle, { color: colores.onSurface, fontSize: getScaledFont(14) }]}>
+                Aún no tienes diagnósticos
+              </Text>
+              <Text style={[styles.emptyVisitaSub, { color: colores.onSurfaceVariant, fontSize: getScaledFont(12) }]}>
+                Toma una foto de una mazorca para conocer su estado sanitario.
+              </Text>
+            </View>
+            <ChevronRightIcon color={colores.outline} size={18} />
+          </TouchableOpacity>
+        )}
         {d.diagnosticosRecientes.map((diag) => {
           const sev = severityColors[diag.severidad] || severityColors.BAJA;
           const resolvedUri = resolveMediaUrl(diag.imagenUrl);
@@ -569,19 +645,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 8,
   },
+  // Agrónomo y ubicación en líneas separadas: en una sola fila los nombres largos de finca/lote se salían de la tarjeta
   proximaFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
+    gap: 6,
   },
   proximaMetaItem: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flex: 1,
+    alignItems: 'flex-start',
+    gap: 6,
   },
   proximaMetaText: {
     fontWeight: '500',
+    flex: 1,
+    flexShrink: 1,
   },
   emptyVisitasCard: {
     flexDirection: 'row',

@@ -93,14 +93,14 @@ const GUIAS_POR_CATEGORIA: Record<string, ArticuloGuia[]> = {
     {
       id: 'con-1',
       titulo: 'Uso de CultivIA en zonas sin señal de internet',
-      resumen: 'Cómo trabaja la aplicación cuando se encuentra en áreas rurales aisladas.',
+      resumen: 'Qué puede hacer y qué no cuando está en áreas rurales sin cobertura.',
       pasos: [
-        'La app conserva sus credenciales de sesión activa de manera segura en el dispositivo.',
-        'Puede capturar imágenes, registrar inspecciones y borradores de visitas sin conexión.',
-        'Los datos se guardan localmente en el almacenamiento del dispositivo.',
-        'Al regresar a una zona con cobertura de datos o Wi-Fi, abra la aplicación para sincronizar.',
+        'Analizar fotos, consultar el mapa de lotes, registrar ventas y hablar con expertos requiere conexión a internet.',
+        'Sin señal puede seguir viendo la información que ya estaba cargada en pantalla.',
+        'Si es agrónomo, el borrador de una visita en curso se guarda en el teléfono y podrá finalizarla al recuperar la conexión.',
+        'Lo que no se haya enviado no se sincroniza solo: vuelva a intentarlo cuando tenga cobertura.',
       ],
-      consejoClave: 'No cierre la sesión de su cuenta mientras se encuentre trabajando offline en campo.',
+      consejoClave: 'Antes de salir al campo, abra las pantallas que vaya a necesitar mientras aún tiene señal.',
     },
   ],
   seguridad: [

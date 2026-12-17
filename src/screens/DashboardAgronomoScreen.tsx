@@ -110,7 +110,7 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
     navigation.navigate('Visitas', { screen: 'VisitasMain' });
   };
 
-  if (loading) {
+  if (loading || (!error && !data)) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colores.background }]}>
         <View style={styles.centerContainer}>
@@ -128,7 +128,7 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
     );
   }
 
-  if (error) {
+  if (error || !data) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colores.background }]}>
         <View style={styles.centerContainer}>
@@ -144,7 +144,11 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
                 minHeight: botonesGrandes ? 54 : 48,
               },
             ]}
-            onPress={fetchDashboard}
+            onPress={() => {
+              // Volver al estado de carga: sin esto, al limpiar el error se pintaba con data = null
+              setLoading(true);
+              fetchDashboard();
+            }}
             accessibilityRole="button"
             accessibilityLabel="Reintentar cargar información del panel"
           >
@@ -157,7 +161,7 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
     );
   }
 
-  const d = data!;
+  const d = data;
   const nombreAgronomo = d.agronomo?.nombre || user?.nombre || 'Agrónomo';
   const fincasAsignadas = d.agronomo?.fincasAsignadas ?? 0;
   const contadores = d.contadores || { programadas: 0, enCurso: 0, completadasMes: 0 };
@@ -279,7 +283,7 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
             onPress={() => navigation.navigate('Visitas', { screen: 'VisitasMain', params: { tab: 'HISTORIAL' } })}
             activeOpacity={0.75}
             accessibilityRole="button"
-            accessibilityLabel={`Ver ${contadores.completadasMes} visitas realizadas`}
+            accessibilityLabel={`Ver ${contadores.completadasMes} visitas realizadas este mes`}
           >
             <View style={[styles.kpiIconWrapper, { backgroundColor: '#dcfce7' }]}>
               <CheckIcon color="#16a34a" size={20} />
@@ -287,9 +291,23 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
             <Text style={[styles.kpiValue, { fontSize: getScaledFont(22), color: '#15803d' }]}>
               {contadores.completadasMes}
             </Text>
-            <Text style={[styles.kpiLabel, { fontSize: getScaledFont(12) }]}>Realizadas</Text>
+            <Text style={[styles.kpiLabel, { fontSize: getScaledFont(12) }]}>Realizadas este mes</Text>
           </TouchableOpacity>
         </View>
+
+        {(contadores.atrasadas ?? 0) > 0 && (
+          <View
+            style={[styles.atrasadasAviso, { borderColor: '#ffb4ab' }]}
+            accessibilityRole="alert"
+          >
+            <ClockIcon color="#ba1a1a" size={18} />
+            <Text style={[styles.atrasadasTexto, { fontSize: getScaledFont(13) }]}>
+              {contadores.atrasadas === 1
+                ? 'Tienes 1 visita programada con fecha vencida. Iníciala, reprográmala o cancélala.'
+                : `Tienes ${contadores.atrasadas} visitas programadas con fecha vencida. Inícialas, reprográmalas o cancélalas.`}
+            </Text>
+          </View>
+        )}
 
         {/* Sección: Próximas Visitas */}
         <View style={styles.sectionHeaderRow}>
@@ -299,7 +317,7 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
               { fontSize: getScaledFont(18), color: colores.primary },
             ]}
           >
-            Próximas Visitas Técnicas
+            Visitas pendientes
           </Text>
           {proximas.length > 0 && (
             <TouchableOpacity
@@ -336,7 +354,7 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
                 { fontSize: getScaledFont(16), color: colores.onSurface },
               ]}
             >
-              No tienes visitas programadas
+              No tienes visitas pendientes
             </Text>
             <Text
               style={[
@@ -369,7 +387,9 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
           </View>
         ) : (
           proximas.map((item) => {
-            const badge = getEstadoBadgeStyle(item.estado);
+            const badge = item.atrasada
+              ? { bg: '#ffdad6', text: '#ba1a1a', label: 'Atrasada' }
+              : getEstadoBadgeStyle(item.estado);
             const { fecha, hora } = formatFechaHora(item.fechaProgramada);
 
             return (
@@ -568,6 +588,11 @@ const styles = StyleSheet.create({
   kpiValue: {
     fontWeight: '800',
   },
+  atrasadasAviso: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12,
+    borderRadius: 12, borderWidth: 1, backgroundColor: '#fff8f7', marginBottom: 20,
+  },
+  atrasadasTexto: { flex: 1, color: '#93000a', fontWeight: '600', lineHeight: 18 },
   kpiLabel: {
     fontWeight: '600',
     color: Theme.colors.onSurfaceVariant,

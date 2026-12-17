@@ -125,6 +125,8 @@ export interface ContadoresInfo {
   programadas: number;
   enCurso: number;
   completadasMes: number;
+  /** PROGRAMADAS con fecha vencida (subconjunto de programadas). */
+  atrasadas?: number;
 }
 
 export interface ProximaVisitaInfo {
@@ -136,6 +138,7 @@ export interface ProximaVisitaInfo {
   agricultorNombre: string;
   loteNombre?: string;
   motivo?: string;
+  atrasada?: boolean;
 }
 
 export interface AgronomoDashboardData {
@@ -204,6 +207,8 @@ export interface ProximaVisitaAgricultor {
   agronomoNombre: string;
   motivo?: string;
   loteNombre?: string;
+  /** PROGRAMADA con fecha ya vencida. */
+  atrasada?: boolean;
 }
 
 export interface VisitasAgricultorDashboard {

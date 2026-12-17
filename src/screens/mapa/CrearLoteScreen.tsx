@@ -11,6 +11,7 @@ import {
   Platform,
   ActivityIndicator,
   FlatList,
+  ScrollView,
 } from 'react-native';
 import MapView, { Polyline, Polygon } from 'react-native-maps';
 import * as Location from 'expo-location';
@@ -70,6 +71,9 @@ export const CrearLoteScreen = () => {
   const [variedadCacao, setVariedadCacao] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [mapaListo, setMapaListo] = useState(false);
+  const [centradoInicial, setCentradoInicial] = useState(false);
+  const [showSelectorFinca, setShowSelectorFinca] = useState(false);
 
   // Cargar fincas del usuario
   useEffect(() => {
@@ -84,17 +88,33 @@ export const CrearLoteScreen = () => {
         console.error('Error cargando fincas:', err);
       }
 
-      // Obtener ubicación inicial
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === 'granted') {
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-        setUserLocation({
-          latitude: loc.coords.latitude,
-          longitude: loc.coords.longitude,
-        });
+      // Obtener ubicación inicial (si falla, el recorrido GPS la pedirá de nuevo al iniciar)
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          setUserLocation({
+            latitude: loc.coords.latitude,
+            longitude: loc.coords.longitude,
+          });
+        }
+      } catch {
+        // GPS apagado o sin señal: el mapa queda en la región por defecto
       }
     })();
   }, []);
+
+  // initialRegion solo se aplica al montar (cuando aún no hay ubicación):
+  // centrar en el usuario en cuanto llegue la posición y el mapa esté listo
+  useEffect(() => {
+    if (centradoInicial || !mapaListo || !userLocation || !mapRef.current) return;
+    if (tracker.estado !== 'idle') return;
+    mapRef.current.animateToRegion(
+      { ...userLocation, latitudeDelta: 0.003, longitudeDelta: 0.003 },
+      600
+    );
+    setCentradoInicial(true);
+  }, [centradoInicial, mapaListo, userLocation, tracker.estado]);
 
   // Seguir la posición del usuario en el mapa durante el rastreo
   useEffect(() => {
@@ -237,6 +257,7 @@ export const CrearLoteScreen = () => {
 
         mapType="hybrid"
         initialRegion={defaultRegion}
+        onMapReady={() => setMapaListo(true)}
         showsUserLocation
         showsMyLocationButton={false}
         followsUserLocation={tracker.estado === 'tracking'}
@@ -288,13 +309,20 @@ export const CrearLoteScreen = () => {
             borderColor: colores.outlineVariant,
           },
         ]}
-        onPress={() => setShowCrearFincaModal(true)}
+        onPress={() => (fincas.length > 0 ? setShowSelectorFinca(true) : setShowCrearFincaModal(true))}
+        disabled={tracker.estado !== 'idle'}
+        accessibilityRole="button"
+        accessibilityLabel={
+          fincaSeleccionada
+            ? `Finca: ${fincaSeleccionada.nombre}. Cambiar finca`
+            : 'Registrar finca'
+        }
       >
         <Text
           numberOfLines={1}
           style={[styles.fincaBadgeText, { color: colores.onSurface, fontSize: 13 * escalaTexto }]}
         >
-          🏡 {fincaSeleccionada ? fincaSeleccionada.nombre : '+ Registrar finca'}
+          🏡 {fincaSeleccionada ? `${fincaSeleccionada.nombre}${fincas.length > 0 && tracker.estado === 'idle' ? '  ▾' : ''}` : '+ Registrar finca'}
         </Text>
       </TouchableOpacity>
 
@@ -484,6 +512,75 @@ export const CrearLoteScreen = () => {
               onPress={() => setVariedadModalVisible(false)}
             >
               <Text style={{ color: colores.secondary, fontWeight: '700', fontSize: 16 * escalaTexto }}>Cerrar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal Selector de Finca */}
+      <Modal
+        visible={showSelectorFinca}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowSelectorFinca(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: colores.surfaceContainerLowest }]}>
+            <Text
+              style={[styles.modalTitle, { color: colores.onSurface, fontSize: 20 * escalaTexto }]}
+              accessibilityRole="header"
+            >
+              ¿En qué finca está el lote?
+            </Text>
+            <ScrollView style={{ maxHeight: 320, marginTop: 16 }}>
+              {fincas.map((f) => {
+                const seleccionada = fincaSeleccionada?.id === f.id;
+                return (
+                  <View key={f.id}>
+                    <TouchableOpacity
+                      style={styles.modalItem}
+                      onPress={() => {
+                        setFincaSeleccionada(f);
+                        setShowSelectorFinca(false);
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: seleccionada }}
+                    >
+                      <Text
+                        style={[
+                          styles.modalItemText,
+                          { color: seleccionada ? colores.primary : colores.onSurface, fontSize: 15 * escalaTexto },
+                        ]}
+                      >
+                        {f.nombre}
+                      </Text>
+                      {seleccionada && <Text style={{ color: colores.primary, fontSize: 16 }}>✓</Text>}
+                    </TouchableOpacity>
+                    <View style={[styles.modalSeparator, { backgroundColor: colores.outlineVariant }]} />
+                  </View>
+                );
+              })}
+              <TouchableOpacity
+                style={styles.modalItem}
+                onPress={() => {
+                  setShowSelectorFinca(false);
+                  setShowCrearFincaModal(true);
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.modalItemText, { color: colores.primary, fontSize: 15 * escalaTexto, fontWeight: '700' }]}>
+                  + Nueva finca
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+            <TouchableOpacity
+              style={[styles.modalCloseButton, { backgroundColor: colores.surfaceContainer }]}
+              onPress={() => setShowSelectorFinca(false)}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.modalButtonText, { color: colores.onSurfaceVariant, fontSize: 14 * escalaTexto }]}>
+                Cerrar
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

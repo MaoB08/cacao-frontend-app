@@ -11,13 +11,11 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
   const {
     tamanoTexto,
     altoContraste,
-    lectorPantalla,
     botonesGrandes,
     escalaTexto,
     colores,
     setTamanoTexto,
     setAltoContraste,
-    setLectorPantalla,
     setBotonesGrandes,
   } = useAccesibilidad();
 
@@ -139,22 +137,10 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
 
           <View style={styles.divider} />
 
-          <View style={styles.toggleRow}>
-            <View style={{ flex: 1, marginRight: 16 }}>
-              <Text style={[styles.settingLabel, { fontSize: getScaledFont(15), color: colores.onSurface }]}>
-                Lector de Pantalla
-              </Text>
-              <Text style={[styles.settingDesc, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
-                Activa descripciones de audio para personas con visión reducida.
-              </Text>
-            </View>
-            <Switch
-              value={lectorPantalla}
-              onValueChange={setLectorPantalla}
-              trackColor={{ false: '#dcdcdc', true: colores.primary }}
-              thumbColor={lectorPantalla ? '#ffffff' : '#f4f3f4'}
-            />
-          </View>
+          {/* El lector de pantalla lo activa el sistema (TalkBack / VoiceOver); la app no puede encenderlo */}
+          <Text style={[styles.settingDesc, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
+            ¿Usa lector de pantalla? Actívelo en los ajustes de accesibilidad de su teléfono (TalkBack en Android, VoiceOver en iPhone).
+          </Text>
         </View>
 
         <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.secondary, marginTop: 24 }]}>
@@ -165,10 +151,10 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
           <View style={styles.toggleRow}>
             <View style={{ flex: 1, marginRight: 16 }}>
               <Text style={[styles.settingLabel, { fontSize: getScaledFont(15), color: colores.onSurface }]}>
-                Notificaciones de Diagnóstico
+                Notificaciones
               </Text>
               <Text style={[styles.settingDesc, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
-                Recibe alertas cuando un experto valide el estado de tu cultivo.
+                Avisos de visitas técnicas programadas, cambios y alertas de diagnóstico, en la bandeja de la app.
               </Text>
             </View>
             <Switch

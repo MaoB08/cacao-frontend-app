@@ -11,6 +11,7 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { usePerfilStore } from '../store/usePerfilStore';
+import { inicialDeNombre } from '../utils/nombres';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import {
   HomeIcon,
@@ -135,7 +136,7 @@ export const DrawerMenuModal: React.FC<DrawerMenuModalProps> = ({
                         { fontSize: getScaledFont(16), color: colores.primary },
                       ]}
                     >
-                      {perfil?.nombre ? perfil.nombre.charAt(0).toUpperCase() : 'A'}
+                      {inicialDeNombre(perfil?.nombre)}
                     </Text>
                   </View>
                 )}

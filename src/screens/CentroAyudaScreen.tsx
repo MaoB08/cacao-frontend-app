@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '../services/api';
 import { usePerfilStore } from '../store/usePerfilStore';
+import { inicialDeNombre } from '../utils/nombres';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { 
   MenuIcon, SearchIcon, ChevronDownIcon, ChevronRightIcon, 
@@ -172,7 +173,7 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
         ) : (
           <View style={[styles.headerAvatarPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
             <Text style={[styles.avatarLetter, { fontSize: getScaledFont(12), color: colores.primary }]}>
-              {perfil?.nombre ? perfil.nombre.charAt(0).toUpperCase() : 'A'}
+              {inicialDeNombre(perfil?.nombre)}
             </Text>
           </View>
         )}

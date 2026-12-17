@@ -16,6 +16,13 @@ import { ProfileSkeleton } from '../components/SkeletonLoader';
 import { CultivIALogo } from '../components/CultivIALogo';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import { useShallow } from 'zustand/react/shallow';
+import { useFocusEffect } from '@react-navigation/native';
+import { useAuthStore } from '../store/useAuthStore';
+import { notificacionService } from '../services/notificacionService';
+import { inicialDeNombre } from '../utils/nombres';
+
+const formatearHectareas = (valor: number) =>
+  Number(valor).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 
 export const PerfilScreen = ({ navigation }: any) => {
   const { perfil, loading, fetchPerfil, updateFoto, updatePerfil, logout } = usePerfilStore(
@@ -41,6 +48,21 @@ export const PerfilScreen = ({ navigation }: any) => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const rolSesion = useAuthStore((s) => s.user?.rol);
+  const [noLeidas, setNoLeidas] = useState(0);
+
+  // El contador de la campana se actualiza cada vez que se vuelve al perfil
+  useFocusEffect(
+    useCallback(() => {
+      let activo = true;
+      notificacionService
+        .totalNoLeidas()
+        .then((n) => { if (activo) setNoLeidas(n); })
+        .catch(() => { /* sin contador si falla: la campana sigue funcionando */ });
+      return () => { activo = false; };
+    }, []),
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -199,25 +221,46 @@ export const PerfilScreen = ({ navigation }: any) => {
     versionApp: '1.0.0'
   };
   const fotoPerfilUri = resolveMediaUrl(p.fotoPerfil);
+  const esExperto = (('rol' in p && p.rol) || rolSesion) === 'EXPERTO';
+  const resumen = 'resumenCampo' in p ? p.resumenCampo : undefined;
+  // Agricultor: el área medida con GPS manda; si no hay lotes, se usa la declarada en el perfil
+  const hectareasLotes = resumen?.hectareasLotes ?? 0;
+  const hectareasMostradas = hectareasLotes > 0 ? hectareasLotes : Number(p.finca?.hectareas || 0);
+  const hectareasEtiqueta = hectareasLotes > 0
+    ? `Hectáreas en ${resumen?.totalLotes ?? 0} ${resumen?.totalLotes === 1 ? 'lote' : 'lotes'}`
+    : 'Hectáreas declaradas';
+  const sinDiagnosticos = !p.estadisticas?.totalAnalisis;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={[styles.headerBtn, { backgroundColor: colores.surfaceContainer }]} 
+        <TouchableOpacity
+          style={[styles.headerBtn, { backgroundColor: colores.surfaceContainer }]}
           onPress={loadData}
+          accessibilityRole="button"
+          accessibilityLabel="Actualizar perfil"
         >
           <SyncIcon color={colores.primary} size={22} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
-          Mi Finca Cacaotera
+        <Text
+          style={[styles.headerTitle, { fontSize: getScaledFont(18), color: colores.onSurface }]}
+          accessibilityRole="header"
+        >
+          {esExperto ? 'Mi Perfil' : 'Mi Finca Cacaotera'}
         </Text>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.headerBtn, { backgroundColor: colores.surfaceContainer }]}
           onPress={() => navigation.navigate('Notificaciones')}
+          accessibilityRole="button"
+          accessibilityLabel={noLeidas > 0 ? `Notificaciones, ${noLeidas} sin leer` : 'Notificaciones'}
         >
           <BellIcon color={colores.primary} size={22} />
+          {noLeidas > 0 && (
+            <View style={[styles.bellBadge, { backgroundColor: colores.error }]}>
+              <Text style={styles.bellBadgeText}>{noLeidas > 9 ? '9+' : noLeidas}</Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -229,13 +272,18 @@ export const PerfilScreen = ({ navigation }: any) => {
       >
         {/* Identidad */}
         <View style={styles.identityCard}>
-          <TouchableOpacity style={styles.avatarContainer} onPress={handleChangePhoto}>
+          <TouchableOpacity
+            style={styles.avatarContainer}
+            onPress={handleChangePhoto}
+            accessibilityRole="button"
+            accessibilityLabel="Cambiar foto de perfil"
+          >
             {fotoPerfilUri ? (
               <Image source={{ uri: fotoPerfilUri }} style={styles.avatar} />
             ) : (
               <View style={[styles.avatarPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
                 <Text style={[styles.avatarLetter, { fontSize: getScaledFont(36), color: colores.primary }]}>
-                  {p.nombre.charAt(0).toUpperCase()}
+                  {inicialDeNombre(p.nombre)}
                 </Text>
               </View>
             )}
@@ -248,12 +296,18 @@ export const PerfilScreen = ({ navigation }: any) => {
             <Text style={[styles.name, { fontSize: getScaledFont(22), color: colores.onSurface }]}>
               {p.nombre}
             </Text>
-            <TouchableOpacity onPress={handleOpenEditModal} style={styles.editProfileIconBtn}>
+            <TouchableOpacity
+              onPress={handleOpenEditModal}
+              style={styles.editProfileIconBtn}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel="Editar datos del perfil"
+            >
               <PencilIcon color={colores.primary} size={18} />
             </TouchableOpacity>
           </View>
 
-          {p.finca?.nombre ? (
+          {!esExperto && p.finca?.nombre ? (
             <Text style={[styles.locationText, { fontSize: getScaledFont(14), color: colores.primary }]}>
               📍 {p.finca.nombre}
               {p.finca.municipio || p.finca.departamento ? ` (${p.finca.municipio}${p.finca.municipio && p.finca.departamento ? ', ' : ''}${p.finca.departamento})` : ''}
@@ -266,18 +320,56 @@ export const PerfilScreen = ({ navigation }: any) => {
         </View>
 
         {/* Bento Grid Info */}
+        {esExperto ? (
+          <View style={styles.bentoGrid}>
+            <View
+              style={[styles.bentoCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
+              accessible
+              accessibilityLabel={`${resumen?.fincasAsignadas ?? 0} fincas asignadas`}
+            >
+              <GridIcon color={colores.primary} size={24} />
+              <Text style={[styles.bentoValue, { fontSize: getScaledFont(24), color: colores.onSurface }]}>
+                {resumen?.fincasAsignadas ?? 0}
+              </Text>
+              <Text style={[styles.bentoLabel, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
+                Fincas asignadas
+              </Text>
+            </View>
+            <View
+              style={[styles.bentoCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
+              accessible
+              accessibilityLabel={`${resumen?.visitasPendientes ?? 0} visitas pendientes y ${resumen?.visitasCompletadas ?? 0} completadas`}
+            >
+              <TrendUpIcon color={colores.primary} size={24} />
+              <Text style={[styles.bentoValue, { fontSize: getScaledFont(24), color: colores.onSurface }]}>
+                {resumen?.visitasPendientes ?? 0}
+              </Text>
+              <Text style={[styles.bentoLabel, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
+                Visitas pendientes · {resumen?.visitasCompletadas ?? 0} completadas
+              </Text>
+            </View>
+          </View>
+        ) : (
         <View style={styles.bentoGrid}>
-          <View style={[styles.bentoCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
+          <View
+            style={[styles.bentoCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
+            accessible
+            accessibilityLabel={`${formatearHectareas(hectareasMostradas)} ${hectareasEtiqueta}`}
+          >
             <GridIcon color={colores.primary} size={24} />
             <Text style={[styles.bentoValue, { fontSize: getScaledFont(24), color: colores.onSurface }]}>
-              {p.finca.hectareas || '0'}
+              {formatearHectareas(hectareasMostradas)}
             </Text>
             <Text style={[styles.bentoLabel, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
-              Hectáreas
+              {hectareasEtiqueta}
             </Text>
           </View>
 
-          <View style={[styles.bentoCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
+          <View
+            style={[styles.bentoCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
+            accessible
+            accessibilityLabel={`${p.estadisticas.totalAnalisis || 0} análisis realizados`}
+          >
             <TrendUpIcon color={colores.primary} size={24} />
             <Text style={[styles.bentoValue, { fontSize: getScaledFont(24), color: colores.onSurface }]}>
               {p.estadisticas.totalAnalisis || '0'}
@@ -287,8 +379,10 @@ export const PerfilScreen = ({ navigation }: any) => {
             </Text>
           </View>
         </View>
+        )}
 
-        {/* Bento Card 3: Ventas de Cacao e Ingresos */}
+        {/* Bento Card 3: Ventas de Cacao e Ingresos (solo agricultor) */}
+        {!esExperto && (
         <TouchableOpacity
           style={[styles.salesBentoCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
           onPress={() => navigation.navigate('CentroAyuda', { screen: 'PagosVentas' })}
@@ -306,26 +400,37 @@ export const PerfilScreen = ({ navigation }: any) => {
           </View>
           <ChevronRightIcon color={colores.outline} size={18} />
         </TouchableOpacity>
+        )}
 
-        {/* Health status banner */}
+        {/* Estado de salud del cultivo (solo agricultor) */}
+        {!esExperto && (
         <TouchableOpacity
           style={[styles.healthBanner, { backgroundColor: colores.primary }]}
-          onPress={() => navigation.navigate('DiagnosticosResumen')}
+          onPress={() => (sinDiagnosticos ? navigation.navigate('Cámara') : navigation.navigate('DiagnosticosResumen'))}
+          accessibilityRole="button"
+          accessibilityLabel={
+            sinDiagnosticos
+              ? 'Estado de salud: sin diagnósticos todavía. Escanear una mazorca'
+              : `Estado de salud: ${p.estadisticas.estadoSaludPorcentaje}% de tus análisis salieron sanos, ${p.estadisticas.estadoSaludEtiqueta}. Ver resumen`
+          }
         >
           <View style={styles.healthInfo}>
             <Text style={[styles.healthTitle, { fontSize: getScaledFont(15) }]}>
               Estado de Salud
             </Text>
             <Text style={[styles.healthDesc, { fontSize: getScaledFont(12) }]}>
-              Tus cultivos están protegidos. Promedio: {p.estadisticas.estadoSaludPorcentaje}%
+              {sinDiagnosticos
+                ? 'Aún no hay diagnósticos. Escanea una mazorca para conocer el estado de tu cultivo.'
+                : `${p.estadisticas.estadoSaludPorcentaje}% de tus ${p.estadisticas.totalAnalisis} análisis salieron sanos.`}
             </Text>
           </View>
           <View style={styles.healthBadge}>
             <Text style={[styles.healthBadgeText, { fontSize: getScaledFont(13) }]}>
-              {p.estadisticas.estadoSaludEtiqueta}
+              {sinDiagnosticos ? 'Sin datos' : p.estadisticas.estadoSaludEtiqueta}
             </Text>
           </View>
         </TouchableOpacity>
+        )}
 
         {/* Navigation list */}
         <View style={[styles.navList, { borderColor: colores.outlineVariant, backgroundColor: colores.surfaceContainerLowest }]}>
@@ -533,12 +638,24 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   headerBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  bellBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellBadgeText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
   headerTitle: { fontWeight: '700' },
   scroll: { paddingHorizontal: 24, paddingBottom: 40 },
   identityCard: {

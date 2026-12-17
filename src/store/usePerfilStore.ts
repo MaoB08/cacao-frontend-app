@@ -27,6 +27,19 @@ export interface Perfil {
   estadisticas: EstadisticasInfo;
   notificacionesActivas: boolean;
   versionApp: string;
+  rol?: 'AGRICULTOR' | 'EXPERTO' | 'ADMIN';
+  /** Datos calculados por el backend (no editables). */
+  resumenCampo?: ResumenCampo;
+}
+
+export interface ResumenCampo {
+  /** Suma del área de los lotes medidos con GPS (agricultor). */
+  hectareasLotes: number;
+  totalLotes: number;
+  /** Experto */
+  fincasAsignadas: number;
+  visitasPendientes: number;
+  visitasCompletadas: number;
 }
 
 interface PerfilState {

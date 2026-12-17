@@ -6,6 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExpertosStore } from '../store/useExpertosStore';
 import { usePerfilStore } from '../store/usePerfilStore';
+import { inicialDeNombre } from '../utils/nombres';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { 
   ArrowLeftIcon, SearchIcon, StarIcon, CameraIcon, ChevronRightIcon, WhatsAppIcon 
@@ -106,7 +107,7 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
         ) : (
           <View style={[styles.headerAvatarPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
             <Text style={[styles.avatarLetter, { fontSize: getScaledFont(12), color: colores.primary }]}>
-              {perfil?.nombre ? perfil.nombre.charAt(0).toUpperCase() : 'A'}
+              {inicialDeNombre(perfil?.nombre)}
             </Text>
           </View>
         )}
@@ -187,7 +188,7 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
                     ) : (
                       <View style={[styles.expertAvatarPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
                         <Text style={[styles.avatarLetter, { fontSize: getScaledFont(20), color: colores.primary }]}>
-                          {exp.nombre.replace('Ing. ', '').replace('Dra. ', '').charAt(0)}
+                          {inicialDeNombre(exp.nombre)}
                         </Text>
                       </View>
                     )}

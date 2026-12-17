@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Linking,
 } from 'react-native';
 import MapView, { Polygon, Marker, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
@@ -40,6 +41,12 @@ export const MapaMainScreen = () => {
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showBottomSheet, setShowBottomSheet] = useState(false);
   const [initialRegionSet, setInitialRegionSet] = useState(false);
+  // fitToCoordinates se ignora si el mapa aún no está montado: esperar a onMapReady
+  const [mapaListo, setMapaListo] = useState(false);
+  const [estadoUbicacion, setEstadoUbicacion] = useState<
+    'pendiente' | 'concedida' | 'denegada' | 'no_disponible'
+  >('pendiente');
+  const [avisoUbicacionCerrado, setAvisoUbicacionCerrado] = useState(false);
 
   const {
     lotes,
@@ -58,41 +65,57 @@ export const MapaMainScreen = () => {
     }, [cargarLotes])
   );
 
-  // Obtener ubicación del usuario y centrar el mapa
-  useEffect(() => {
-    (async () => {
+  /**
+   * Pide permiso (si aún se puede) y obtiene la posición actual.
+   * Devuelve la posición o null, y deja el estado listo para que la UI explique qué pasó.
+   */
+  const obtenerUbicacion = useCallback(async () => {
+    try {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-
+      if (status !== 'granted') {
+        setEstadoUbicacion('denegada');
+        return null;
+      }
       const location = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
-
-      setUserLocation({
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-      });
-    })();
+      const pos = { latitude: location.coords.latitude, longitude: location.coords.longitude };
+      setUserLocation(pos);
+      setEstadoUbicacion('concedida');
+      return pos;
+    } catch {
+      // GPS apagado o sin señal
+      setEstadoUbicacion('no_disponible');
+      return null;
+    }
   }, []);
 
-  // Centrar el mapa en la ubicación del usuario o en los lotes existentes
   useEffect(() => {
-    if (initialRegionSet) return;
+    obtenerUbicacion();
+  }, [obtenerUbicacion]);
 
-    if (lotes.length > 0 && mapRef.current) {
-      // Centrar en todos los lotes
-      const allCoords = lotes.flatMap((l) =>
-        l.coordenadas.map((c) => ({ latitude: c.latitud, longitude: c.longitud }))
+  // Encuadrar todos los lotes una vez, cuando el mapa ya puede aplicar el encuadre
+  useEffect(() => {
+    if (initialRegionSet || !mapaListo || !mapRef.current) return;
+
+    const allCoords = lotes.flatMap((l) =>
+      l.coordenadas.map((c) => ({ latitude: c.latitud, longitude: c.longitud }))
+    );
+    if (allCoords.length > 0) {
+      mapRef.current.fitToCoordinates(allCoords, {
+        edgePadding: { top: 80, right: 40, bottom: 200, left: 40 },
+        animated: true,
+      });
+      setInitialRegionSet(true);
+    } else if (!cargando && userLocation) {
+      // Sin lotes: mostrar al usuario dónde está para empezar a delimitar
+      mapRef.current.animateToRegion(
+        { ...userLocation, latitudeDelta: 0.01, longitudeDelta: 0.01 },
+        600
       );
-      if (allCoords.length > 0) {
-        mapRef.current.fitToCoordinates(allCoords, {
-          edgePadding: { top: 80, right: 40, bottom: 200, left: 40 },
-          animated: true,
-        });
-        setInitialRegionSet(true);
-      }
+      setInitialRegionSet(true);
     }
-  }, [lotes, initialRegionSet]);
+  }, [lotes, initialRegionSet, mapaListo, cargando, userLocation]);
 
   /**
    * Al tocar un Polygon, selecciona el lote y hace zoom animado.
@@ -133,27 +156,42 @@ export const MapaMainScreen = () => {
   const handleIniciarInspeccion = useCallback(
     (loteId: string) => {
       setShowBottomSheet(false);
-      Alert.alert(
-        'Iniciar inspección',
-        'Esta funcionalidad se conectará con el módulo de cámara IA.',
-        [{ text: 'Entendido' }]
-      );
+      navigation.navigate('Cámara', { screen: 'CamaraMain', params: { loteId } });
     },
-    []
+    [navigation]
   );
 
-  const handleCentrarUsuario = useCallback(() => {
-    if (userLocation && mapRef.current) {
+  const abrirAjustes = useCallback(() => {
+    Linking.openSettings().catch(() => {});
+  }, []);
+
+  const handleCentrarUsuario = useCallback(async () => {
+    const pos = userLocation ?? (await obtenerUbicacion());
+    if (pos && mapRef.current) {
       mapRef.current.animateToRegion(
-        {
-          ...userLocation,
-          latitudeDelta: 0.005,
-          longitudeDelta: 0.005,
-        },
+        { ...pos, latitudeDelta: 0.005, longitudeDelta: 0.005 },
         800
       );
+      return;
     }
-  }, [userLocation]);
+    // Explicar por qué no se puede centrar en lugar de no hacer nada
+    const permisoDenegado = (await Location.getForegroundPermissionsAsync()).status !== 'granted';
+    if (permisoDenegado) {
+      Alert.alert(
+        'Permiso de ubicación desactivado',
+        'Para ver dónde estás en el mapa, permite el acceso a la ubicación en los ajustes del teléfono.',
+        [
+          { text: 'Ahora no', style: 'cancel' },
+          { text: 'Abrir ajustes', onPress: abrirAjustes },
+        ]
+      );
+    } else {
+      Alert.alert(
+        'Ubicación no disponible',
+        'No se pudo obtener tu posición. Verifica que el GPS esté encendido e inténtalo de nuevo.'
+      );
+    }
+  }, [userLocation, obtenerUbicacion, abrirAjustes]);
 
   // Región inicial por defecto (Colombia central)
   const defaultRegion: Region = {
@@ -171,7 +209,8 @@ export const MapaMainScreen = () => {
 
         mapType={mapType}
         initialRegion={defaultRegion}
-        showsUserLocation
+        onMapReady={() => setMapaListo(true)}
+        showsUserLocation={estadoUbicacion === 'concedida'}
         showsMyLocationButton={false}
         showsCompass
         rotateEnabled={false}
@@ -248,8 +287,10 @@ export const MapaMainScreen = () => {
       <TouchableOpacity
         style={[styles.fabLocation, { backgroundColor: colores.surfaceContainerLowest, bottom: 180 + insets.bottom }]}
         onPress={handleCentrarUsuario}
+        accessibilityRole="button"
+        accessibilityLabel="Centrar el mapa en mi ubicación"
       >
-        <Text style={{ fontSize: 20 }}>📍</Text>
+        <Text style={{ fontSize: 20 }} importantForAccessibility="no">📍</Text>
       </TouchableOpacity>
 
       {/* FAB: Crear lote */}
@@ -259,6 +300,8 @@ export const MapaMainScreen = () => {
           { backgroundColor: colores.primary, bottom: 120 + insets.bottom },
         ]}
         onPress={() => navigation.navigate('CrearLote')}
+        accessibilityRole="button"
+        accessibilityLabel="Crear lote"
       >
         <Text style={styles.fabCreateIcon}>＋</Text>
         <Text style={[styles.fabCreateText, { fontSize: 12 * escalaTexto }]}>
@@ -270,6 +313,62 @@ export const MapaMainScreen = () => {
       {cargando && (
         <View style={styles.loadingOverlay}>
           <ActivityIndicator size="small" color={colores.primary} />
+        </View>
+      )}
+
+      {/* Error al cargar los lotes */}
+      {!cargando && !!error && (
+        <View style={[styles.emptyState, { top: 120 }]}>
+          <View
+            style={[styles.emptyCard, { backgroundColor: colores.surfaceContainerLowest }]}
+            accessibilityRole="alert"
+          >
+            <Text style={[styles.emptyTitle, { color: colores.onSurface, fontSize: 16 * escalaTexto }]}>
+              No se pudieron cargar tus lotes
+            </Text>
+            <Text style={[styles.emptySubtitle, { color: colores.onSurfaceVariant, fontSize: 13 * escalaTexto }]}>
+              Revisa tu conexión a internet e inténtalo de nuevo.
+            </Text>
+            <TouchableOpacity
+              style={[styles.avisoBtn, { backgroundColor: colores.primary }]}
+              onPress={cargarLotes}
+              accessibilityRole="button"
+            >
+              <Text style={styles.avisoBtnText}>Reintentar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {/* Permiso de ubicación denegado o GPS no disponible */}
+      {(estadoUbicacion === 'denegada' || estadoUbicacion === 'no_disponible') && !avisoUbicacionCerrado && (
+        <View
+          style={[styles.avisoUbicacion, { backgroundColor: colores.surfaceContainerLowest, top: insets.top + 64 }]}
+          accessibilityRole="alert"
+        >
+          <Text style={[styles.avisoTexto, { color: colores.onSurface, fontSize: 13 * escalaTexto }]}>
+            {estadoUbicacion === 'denegada'
+              ? 'Sin permiso de ubicación no podemos mostrar dónde estás ni ayudarte a delimitar lotes caminando.'
+              : 'No se pudo obtener tu ubicación. Verifica que el GPS esté encendido.'}
+          </Text>
+          <View style={styles.avisoAcciones}>
+            <TouchableOpacity
+              onPress={() => setAvisoUbicacionCerrado(true)}
+              style={styles.avisoBtnSecundario}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.avisoBtnSecundarioText, { color: colores.onSurfaceVariant }]}>Cerrar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.avisoBtn, { backgroundColor: colores.primary, marginTop: 0 }]}
+              onPress={estadoUbicacion === 'denegada' ? abrirAjustes : obtenerUbicacion}
+              accessibilityRole="button"
+            >
+              <Text style={styles.avisoBtnText}>
+                {estadoUbicacion === 'denegada' ? 'Abrir ajustes' : 'Reintentar'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -408,5 +507,49 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 20,
+  },
+  avisoUbicacion: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    padding: 14,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 6,
+  },
+  avisoTexto: {
+    lineHeight: 19,
+  },
+  avisoAcciones: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10,
+  },
+  avisoBtn: {
+    marginTop: 14,
+    minHeight: 48,
+    paddingHorizontal: 20,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avisoBtnText: {
+    color: '#ffffff',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  avisoBtnSecundario: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+  },
+  avisoBtnSecundarioText: {
+    fontWeight: '600',
+    fontSize: 14,
   },
 });
