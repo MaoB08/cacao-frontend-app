@@ -73,7 +73,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
       : 'Fecha reciente';
 
     return (
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[
           styles.card,
           {
@@ -162,14 +162,14 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.backBtn,
             {
               backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 48 : 40,
-              width: botonesGrandes ? 48 : 40,
-              borderRadius: botonesGrandes ? 24 : 20,
+              height: botonesGrandes ? 56 : 48,
+              width: botonesGrandes ? 56 : 48,
+              borderRadius: botonesGrandes ? 28 : 24,
             },
           ]}
           onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Inicio'))}
@@ -180,14 +180,14 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
         <Text style={[styles.title, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
           Historial de Diagnósticos
         </Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.scanBtn,
             {
               backgroundColor: colores.primary,
-              height: botonesGrandes ? 48 : 40,
-              width: botonesGrandes ? 48 : 40,
-              borderRadius: botonesGrandes ? 24 : 20,
+              height: botonesGrandes ? 56 : 48,
+              width: botonesGrandes ? 56 : 48,
+              borderRadius: botonesGrandes ? 28 : 24,
             },
           ]}
           onPress={() => navigation.navigate('Camara')}
@@ -214,7 +214,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
           <Text style={[styles.errorSubtitle, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant }]}>
             {error}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.retryBtn, { backgroundColor: colores.primary }]}
             onPress={cargarHistorial}
           >
@@ -239,10 +239,10 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
               <Text style={[styles.emptySubtitle, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant }]}>
                 Aún no has guardado evaluaciones de mazorca. Toma una fotografía clara de un fruto para evaluar la presencia de Monilia.
               </Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[
                   styles.emptyCtaBtn,
-                  { backgroundColor: colores.primary, minHeight: botonesGrandes ? 54 : 44 },
+                  { backgroundColor: colores.primary, minHeight: botonesGrandes ? 56 : 48 },
                 ]}
                 onPress={() => navigation.navigate('Camara')}
               >
@@ -300,6 +300,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   retryBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,

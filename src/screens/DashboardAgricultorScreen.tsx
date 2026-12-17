@@ -123,7 +123,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
         <View style={styles.loadingContainer}>
           <AlertTriangleIcon color={colores.error} size={48} />
           <Text style={[styles.errorText, { fontSize: getScaledFont(16), color: colores.error }]}>{error}</Text>
-          <TouchableOpacity style={[styles.retryButton, { backgroundColor: colores.primary }]} onPress={fetchDashboard}>
+          <TouchableOpacity accessibilityRole="button" style={[styles.retryButton, { backgroundColor: colores.primary }]} onPress={fetchDashboard}>
             <Text style={[styles.retryButtonText, { fontSize: getScaledFont(16) }]}>Reintentar</Text>
           </TouchableOpacity>
         </View>
@@ -139,7 +139,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
           <Text style={[styles.errorText, { fontSize: getScaledFont(16), color: colores.error }]}>
             {error || 'No fue posible conectar con el servidor CultivIA'}
           </Text>
-          <TouchableOpacity style={[styles.retryButton, { backgroundColor: colores.primary }]} onPress={fetchDashboard}>
+          <TouchableOpacity accessibilityRole="button" style={[styles.retryButton, { backgroundColor: colores.primary }]} onPress={fetchDashboard}>
             <Text style={[styles.retryButtonText, { fontSize: getScaledFont(16) }]}>Reintentar</Text>
           </TouchableOpacity>
         </View>
@@ -254,7 +254,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
         </View>
 
         {/* Quick Action */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.scanButton,
             {
@@ -277,8 +277,8 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
               Asistencia Técnica
             </Text>
           </View>
-          <TouchableOpacity
-            style={[styles.verHistorialLink, { minHeight: botonesGrandes ? 48 : 36 }]}
+          <TouchableOpacity accessibilityRole="button"
+            style={[styles.verHistorialLink, { minHeight: botonesGrandes ? 56 : 48 }]}
             onPress={() => setModalVisitasVisible(true)}
             accessibilityLabel="Ver historial completo de visitas técnicas"
           >
@@ -371,7 +371,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
             })}
           </View>
         ) : (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[
               styles.emptyVisitasCard,
               {
@@ -426,7 +426,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
           const sev = severityColors[diag.severidad] || severityColors.BAJA;
           const resolvedUri = resolveMediaUrl(diag.imagenUrl);
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={diag.id}
               activeOpacity={0.8}
               onPress={() => {

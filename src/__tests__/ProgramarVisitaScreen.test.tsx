@@ -115,10 +115,10 @@ describe('ProgramarVisitaScreen', () => {
 
     fireEvent.press(screen.getByText(/Agendar visita técnica/i));
 
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'Datos incompletos',
-      'Debes seleccionar una finca para la visita'
-    );
+    // Los errores se muestran junto a cada campo, no en un Alert
+    expect(await screen.findByText('Elige la finca que vas a visitar.')).toBeTruthy();
+    expect(screen.getByText(/Escribe el motivo de la visita/)).toBeTruthy();
+    expect(Alert.alert).not.toHaveBeenCalled();
     expect(visitaService.crearVisita).not.toHaveBeenCalled();
   });
 });

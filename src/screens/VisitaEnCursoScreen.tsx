@@ -396,7 +396,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
           <Text style={[styles.errorText, { fontSize: getScaledFont(15), color: colores.error }]}>
             {error || 'No se pudo cargar la visita activa'}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.retryBtn, { backgroundColor: colores.primary }]}
             onPress={cargarVisita}
           >
@@ -495,7 +495,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             </Text>
             {visita.agricultorTelefono && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.producerPhoneBadge, { backgroundColor: '#e7f9ee', borderColor: '#25D366', borderWidth: 1 }]}
                   onPress={() =>
                     abrirWhatsApp(
@@ -511,7 +511,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.producerPhoneBadge}
                   onPress={() => llamarTelefono(visita.agricultorTelefono!)}
                   accessibilityLabel="Llamar al productor"
@@ -924,7 +924,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             <Text style={[styles.modalLabel, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant }]}>
               Notas u observaciones de la foto:
             </Text>
-            <TextInput
+            <TextInput accessibilityLabel="Notas u observaciones de la foto"
               style={[
                 styles.modalInput,
                 {
@@ -941,7 +941,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             />
 
             <View style={styles.modalBtnRow}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalCancelBtn, { borderColor: colores.outline }]}
                 onPress={() => {
                   setModalFotoVisible(false);
@@ -954,7 +954,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
                 </Text>
               </TouchableOpacity>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalSubmitBtn, { backgroundColor: colores.primary }]}
                 onPress={handleConfirmarSubidaFoto}
                 disabled={subiendoFoto}
@@ -1003,7 +1003,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             </View>
 
             <View style={styles.modalBtnRow}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalCancelBtn, { borderColor: colores.outline }]}
                 onPress={() => setModalFinalizarVisible(false)}
                 disabled={finalizando}
@@ -1013,7 +1013,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
                 </Text>
               </TouchableOpacity>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalSubmitBtn, { backgroundColor: '#15803d' }]}
                 onPress={handleConfirmarFinalizar}
                 disabled={finalizando}
@@ -1051,6 +1051,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   retryBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
     marginTop: 16,
     paddingHorizontal: 20,
     paddingVertical: 10,
@@ -1066,6 +1068,10 @@ const styles = StyleSheet.create({
   },
   backButton: {
     padding: 8,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTitle: {
     fontWeight: '700',
@@ -1085,6 +1091,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   saveDraftBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
@@ -1452,6 +1460,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   modalCancelBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 14,

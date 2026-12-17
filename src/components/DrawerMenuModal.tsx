@@ -162,7 +162,7 @@ export const DrawerMenuModal: React.FC<DrawerMenuModalProps> = ({
                 </View>
               </View>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[
                   styles.closeBtn,
                   { backgroundColor: colores.surfaceContainer, height: 36, width: 36, borderRadius: 18 },
@@ -194,7 +194,7 @@ export const DrawerMenuModal: React.FC<DrawerMenuModalProps> = ({
                 const itemColor = isActive ? colores.primary : colores.onSurface;
 
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isActive }}
                     key={item.id}
                     style={[
                       styles.menuItem,
@@ -246,7 +246,7 @@ export const DrawerMenuModal: React.FC<DrawerMenuModalProps> = ({
           </SafeAreaView>
         </View>
 
-        <TouchableWithoutFeedback onPress={onClose}>
+        <TouchableWithoutFeedback accessibilityRole="button" accessibilityLabel="Cerrar menú" onPress={onClose}>
           <View style={styles.backdrop} />
         </TouchableWithoutFeedback>
       </View>

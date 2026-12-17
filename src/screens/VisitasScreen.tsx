@@ -302,7 +302,7 @@ export const VisitasScreen = ({ navigation, route }: any) => {
             styles.nuevoBtn,
             {
               backgroundColor: colores.primary,
-              minHeight: botonesGrandes ? 50 : 44,
+              minHeight: botonesGrandes ? 56 : 48,
             },
           ]}
           onPress={() => navigation.navigate('ProgramarVisita')}
@@ -404,7 +404,7 @@ export const VisitasScreen = ({ navigation, route }: any) => {
           accessibilityLabel="Buscar visitas"
         />
         {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Borrar búsqueda" hitSlop={8} onPress={() => setSearchQuery('')}>
             <Text style={{ fontSize: 16, color: colores.outline, paddingHorizontal: 6 }}>✕</Text>
           </TouchableOpacity>
         )}
@@ -429,7 +429,7 @@ export const VisitasScreen = ({ navigation, route }: any) => {
           <Text style={[styles.errorText, { fontSize: getScaledFont(15), color: colores.error }]}>
             {error}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.retryBtn, { backgroundColor: colores.primary }]}
             onPress={() => cargarVisitas(true)}
           >
@@ -492,12 +492,12 @@ export const VisitasScreen = ({ navigation, route }: any) => {
                   : 'Las visitas finalizadas o canceladas aparecerán registradas aquí.'}
               </Text>
               {activeTab === 'PROGRAMADAS' && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[
                     styles.emptyBtn,
                     {
                       backgroundColor: colores.primary,
-                      minHeight: botonesGrandes ? 50 : 44,
+                      minHeight: botonesGrandes ? 56 : 48,
                     },
                   ]}
                   onPress={() => navigation.navigate('ProgramarVisita')}
@@ -605,6 +605,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   retryBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: Theme.roundness.md,
@@ -696,6 +698,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   emptyBtn: {
+    minHeight: 48,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: Theme.roundness.md,

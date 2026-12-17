@@ -194,7 +194,7 @@ export const CamaraScreen = ({ navigation, route }: any) => {
 
         {/* Botones de Selección (Cámara & Galería) */}
         <View style={styles.pickerButtonsRow}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[
               styles.pickerBtn,
               {
@@ -211,7 +211,7 @@ export const CamaraScreen = ({ navigation, route }: any) => {
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[
               styles.pickerBtnOutline,
               {
@@ -233,7 +233,7 @@ export const CamaraScreen = ({ navigation, route }: any) => {
 
         {/* Botón de Vincular a Visita Técnica (cuando se ingresó con contexto de visita) */}
         {localImage && visitaId && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[
               styles.actionSubmitBtn,
               {
@@ -261,7 +261,7 @@ export const CamaraScreen = ({ navigation, route }: any) => {
 
         {/* Botón Principal de Envío a la Red Neuronal */}
         {localImage && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[
               styles.actionSubmitBtn,
               {

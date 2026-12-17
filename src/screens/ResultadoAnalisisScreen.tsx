@@ -84,7 +84,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
         <Text style={{ fontSize: getScaledFont(14), color: colores.onSurfaceVariant, textAlign: 'center', marginBottom: 24 }}>
           Tome una fotografía de una mazorca para iniciar el análisis con la red neuronal.
         </Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.primaryActionBtn, { backgroundColor: '#154212', paddingHorizontal: 32, minHeight: 48 }]}
           onPress={() => navigation.navigate('CamaraMain')}
         >
@@ -114,14 +114,14 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header Fijo */}
       <View style={[styles.header, { backgroundColor: colores.surface, borderBottomColor: colores.outlineVariant }]}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver"
           style={[
             styles.backBtn,
             {
               backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 48 : 40,
-              width: botonesGrandes ? 48 : 40,
-              borderRadius: botonesGrandes ? 24 : 20,
+              height: botonesGrandes ? 56 : 48,
+              width: botonesGrandes ? 56 : 48,
+              borderRadius: botonesGrandes ? 28 : 24,
             },
           ]}
           onPress={() => navigation.goBack()}
@@ -282,7 +282,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
           {/* Botones de Acción (Parte Inferior) */}
           <View style={styles.actionsContainer}>
             {/* Botón Primario Verde Oscuro */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[
                 styles.primaryActionBtn,
                 {
@@ -301,7 +301,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
             </TouchableOpacity>
 
             {/* Botón Secundario Outline */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[
                 styles.secondaryActionBtn,
                 {

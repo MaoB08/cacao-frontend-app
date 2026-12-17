@@ -72,11 +72,11 @@ describe('Pruebas de Validación del Formulario de Login', () => {
     const { Alert } = require('react-native');
     const spyAlert = jest.spyOn(Alert, 'alert');
 
-    const { getByText } = await render(
+    const { findByText } = await render(
       <LoginScreen navigation={mockNavigation} />
     );
 
-    const biometricButton = getByText('Huella');
+    const biometricButton = await findByText('Huella');
     fireEvent.press(biometricButton);
 
     await waitFor(() => {
@@ -88,20 +88,35 @@ describe('Pruebas de Validación del Formulario de Login', () => {
     spyAlert.mockRestore();
   });
 
-  it('debe explicar que Expo Go requiere una build nativa para usar la huella', async () => {
+  it('no muestra la opción de huella si el teléfono no la admite (p. ej. Expo Go)', async () => {
     const { biometricService } = require('../services/biometricService');
-    biometricService.isRunningInExpoGo.mockReturnValue(true);
+    biometricService.isBiometricsAvailable.mockResolvedValue(false);
+
+    const { queryByText } = await render(<LoginScreen navigation={mockNavigation} />);
+
+    await waitFor(() => expect(biometricService.isBiometricsAvailable).toHaveBeenCalled());
+    expect(queryByText('Huella')).toBeNull();
+    expect(queryByText('O CONTINUAR CON')).toBeNull();
+  });
+
+  it('inicia sesión sin mostrar un saludo modal', async () => {
+    const { biometricService } = require('../services/biometricService');
+    biometricService.isBiometricsAvailable.mockResolvedValue(false);
+    const { api } = require('../services/api');
+    api.post.mockResolvedValue({
+      data: { accessToken: 'a', refreshToken: 'r', user: { nombre: 'Juan', rol: 'AGRICULTOR' } },
+    });
     const spyAlert = jest.spyOn(require('react-native').Alert, 'alert');
 
-    const { getByText } = await render(<LoginScreen navigation={mockNavigation} />);
-    fireEvent.press(getByText('Huella'));
-
-    await waitFor(() => {
-      expect(spyAlert).toHaveBeenCalledWith(
-        'Huella no disponible en Expo Go',
-        expect.stringContaining('build de desarrollo')
-      );
+    const { getByPlaceholderText, getByText } = await render(<LoginScreen navigation={mockNavigation} />);
+    fireEvent.changeText(getByPlaceholderText('Ingrese su contacto'), 'agricultor@cacao.com');
+    fireEvent.changeText(getByPlaceholderText('••••••••'), 'Password123');
+    await act(async () => {
+      fireEvent.press(getByText('Iniciar Sesión'));
     });
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/auth/login', expect.anything()));
+    expect(spyAlert).not.toHaveBeenCalled();
     spyAlert.mockRestore();
   });
 });

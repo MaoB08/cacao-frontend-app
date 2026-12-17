@@ -81,7 +81,7 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
               {lote.nombre}
             </Text>
           </View>
-          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={8} onPress={onClose} style={styles.closeButton}>
             <Text style={[styles.closeText, { color: colores.outline }]}>✕</Text>
           </TouchableOpacity>
         </View>
@@ -166,7 +166,7 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
 
         {/* Botones de acción */}
         <View style={styles.actionsRow}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver historial"
             style={[styles.actionButton, styles.secondaryButton, { borderColor: colores.primary }]}
             onPress={() => onVerHistorial(lote.id)}
           >
@@ -174,7 +174,7 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
               📋 Ver historial
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Iniciar inspección"
             style={[styles.actionButton, styles.primaryButton, { backgroundColor: colores.primary }]}
             onPress={() => onIniciarInspeccion(lote.id)}
           >

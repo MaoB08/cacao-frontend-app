@@ -383,9 +383,9 @@ export const PerfilScreen = ({ navigation }: any) => {
 
         {/* Bento Card 3: Ventas de Cacao e Ingresos (solo agricultor) */}
         {!esExperto && (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.salesBentoCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
-          onPress={() => navigation.navigate('CentroAyuda', { screen: 'PagosVentas' })}
+          onPress={() => navigation.navigate('PagosVentas')}
         >
           <View style={styles.salesBentoLeft}>
             <DollarIcon color={colores.primary} size={26} />
@@ -434,7 +434,7 @@ export const PerfilScreen = ({ navigation }: any) => {
 
         {/* Navigation list */}
         <View style={[styles.navList, { borderColor: colores.outlineVariant, backgroundColor: colores.surfaceContainerLowest }]}>
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             style={[styles.navItem, { height: botonesGrandes ? 64 : 52 }]} 
             onPress={() => navigation.navigate('ChatExperto')}
           >
@@ -449,7 +449,7 @@ export const PerfilScreen = ({ navigation }: any) => {
 
           <View style={[styles.navDivider, { backgroundColor: colores.outlineVariant }]} />
 
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             style={[styles.navItem, { height: botonesGrandes ? 64 : 52 }]} 
             onPress={() => navigation.navigate('Configuracion')}
           >
@@ -464,7 +464,7 @@ export const PerfilScreen = ({ navigation }: any) => {
 
           <View style={[styles.navDivider, { backgroundColor: colores.outlineVariant }]} />
 
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" 
             style={[styles.navItem, { height: botonesGrandes ? 64 : 52 }]} 
             onPress={() => navigation.navigate('CentroAyuda')}
           >
@@ -479,7 +479,7 @@ export const PerfilScreen = ({ navigation }: any) => {
         </View>
 
         {/* Logout */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.logoutBtn,
             { 
@@ -520,7 +520,7 @@ export const PerfilScreen = ({ navigation }: any) => {
               <Text style={[styles.modalTitle, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
                 Editar Datos de la Finca
               </Text>
-              <TouchableOpacity onPress={() => setEditModalVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setEditModalVisible(false)}>
                 <Text style={[styles.modalCloseText, { color: colores.outline }]}>Cerrar</Text>
               </TouchableOpacity>
             </View>
@@ -530,7 +530,7 @@ export const PerfilScreen = ({ navigation }: any) => {
                 <Text style={[styles.inputLabel, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
                   Nombre Completo
                 </Text>
-                <TextInput
+                <TextInput accessibilityLabel="Nombre completo"
                   style={[styles.input, { borderColor: colores.outlineVariant, color: colores.onSurface, fontSize: getScaledFont(15) }]}
                   value={editNombre}
                   onChangeText={setEditNombre}
@@ -543,7 +543,7 @@ export const PerfilScreen = ({ navigation }: any) => {
                 <Text style={[styles.inputLabel, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
                   Teléfono de Contacto
                 </Text>
-                <TextInput
+                <TextInput accessibilityLabel="Teléfono de contacto"
                   style={[styles.input, { borderColor: colores.outlineVariant, color: colores.onSurface, fontSize: getScaledFont(15) }]}
                   value={editTelefono}
                   onChangeText={setEditTelefono}
@@ -557,7 +557,7 @@ export const PerfilScreen = ({ navigation }: any) => {
                 <Text style={[styles.inputLabel, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
                   Nombre de la Finca
                 </Text>
-                <TextInput
+                <TextInput accessibilityLabel="Nombre de la finca"
                   style={[styles.input, { borderColor: colores.outlineVariant, color: colores.onSurface, fontSize: getScaledFont(15) }]}
                   value={editFincaNombre}
                   onChangeText={setEditFincaNombre}
@@ -571,7 +571,7 @@ export const PerfilScreen = ({ navigation }: any) => {
                   <Text style={[styles.inputLabel, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
                     Departamento
                   </Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Departamento"
                     style={[styles.input, { borderColor: colores.outlineVariant, color: colores.onSurface, fontSize: getScaledFont(15) }]}
                     value={editDepartamento}
                     onChangeText={setEditDepartamento}
@@ -583,7 +583,7 @@ export const PerfilScreen = ({ navigation }: any) => {
                   <Text style={[styles.inputLabel, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
                     Municipio
                   </Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Municipio"
                     style={[styles.input, { borderColor: colores.outlineVariant, color: colores.onSurface, fontSize: getScaledFont(15) }]}
                     value={editMunicipio}
                     onChangeText={setEditMunicipio}
@@ -597,7 +597,7 @@ export const PerfilScreen = ({ navigation }: any) => {
                 <Text style={[styles.inputLabel, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
                   Hectáreas Cultivadas
                 </Text>
-                <TextInput
+                <TextInput accessibilityLabel="Hectáreas cultivadas"
                   style={[styles.input, { borderColor: colores.outlineVariant, color: colores.onSurface, fontSize: getScaledFont(15) }]}
                   value={editHectareas}
                   onChangeText={setEditHectareas}
@@ -607,7 +607,7 @@ export const PerfilScreen = ({ navigation }: any) => {
                 />
               </View>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.saveBtn, { backgroundColor: colores.primary, height: botonesGrandes ? 64 : 48 }]}
                 onPress={handleSavePerfil}
                 disabled={guardando}

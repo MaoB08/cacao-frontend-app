@@ -89,7 +89,7 @@ export const HomeScreen = () => {
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Huella dactilar:</Text>
               {isBiometricEnabled ? (
-                <TouchableOpacity 
+                <TouchableOpacity accessibilityRole="button" 
                   style={styles.biometricBadgeActive}
                   onPress={handleDisableBiometrics}
                 >
@@ -110,7 +110,7 @@ export const HomeScreen = () => {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.button} onPress={handleSignOut}>
+        <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={handleSignOut}>
           <Text style={styles.buttonText}>Cerrar Sesión</Text>
         </TouchableOpacity>
       </View>
@@ -187,6 +187,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   biometricBadgeActive: {
+    minHeight: 48,
+    justifyContent: 'center',
     backgroundColor: '#e8f5e9',
     paddingHorizontal: 8,
     paddingVertical: 4,

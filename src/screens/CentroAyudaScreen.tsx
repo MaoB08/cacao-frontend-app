@@ -9,11 +9,10 @@ import { usePerfilStore } from '../store/usePerfilStore';
 import { inicialDeNombre } from '../utils/nombres';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { 
-  MenuIcon, SearchIcon, ChevronDownIcon, ChevronRightIcon, 
+  ChevronLeftIcon, SearchIcon, ChevronDownIcon, ChevronRightIcon, 
   CameraIcon, GridIcon, WifiIcon, DollarIcon, ShieldIcon 
 } from '../components/Icons';
 import { SkeletonLoader } from '../components/SkeletonLoader';
-import { DrawerMenuModal } from '../components/DrawerMenuModal';
 
 // Enable LayoutAnimation for Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -64,7 +63,6 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
-  const [menuVisible, setMenuVisible] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -149,21 +147,14 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
-      <DrawerMenuModal 
-        visible={menuVisible} 
-        onClose={() => setMenuVisible(false)} 
-        navigation={navigation} 
-        currentRoute="CentroAyuda" 
-      />
-
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.headerBtn, { backgroundColor: colores.surfaceContainer }]}
-          onPress={() => setMenuVisible(true)}
-          accessibilityLabel="Abrir menú de navegación"
+          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('PerfilMain'))}
+          accessibilityLabel="Volver"
         >
-          <MenuIcon color={colores.primary} size={24} />
+          <ChevronLeftIcon color={colores.primary} size={24} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
           Centro de Ayuda
@@ -194,7 +185,7 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
         {/* Search */}
         <View style={[styles.searchContainer, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
           <SearchIcon color={colores.outline} size={20} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar en preguntas frecuentes"
             placeholder="Buscar en preguntas frecuentes..."
             placeholderTextColor={colores.onSurfaceVariant}
             value={search}
@@ -221,7 +212,7 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
               {categorias.map((cat) => {
                 const isWide = cat.nombre.toLowerCase().includes('cámara');
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={cat.id}
                     style={[
                       styles.gridCard,
@@ -235,7 +226,7 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
                         {getCategoryIcon(cat.icono, cat.color)}
                       </View>
                       <View style={{ flex: 1, marginLeft: 12 }}>
-                        <Text style={[styles.cardTitle, { fontSize: getScaledFont(14), color: colores.onSurface }]} numberOfLines={1}>
+                        <Text style={[styles.cardTitle, { fontSize: getScaledFont(14), color: colores.onSurface }]} numberOfLines={2}>
                           {cat.nombre}
                         </Text>
                         <Text style={[styles.cardDesc, { fontSize: getScaledFont(11), color: colores.onSurfaceVariant }]} numberOfLines={2}>
@@ -268,11 +259,11 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
                         { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }
                       ]}
                     >
-                      <TouchableOpacity 
-                        style={[styles.faqHeader, { height: botonesGrandes ? 64 : 48 }]} 
+                      <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: isOpen }} 
+                        style={[styles.faqHeader, { minHeight: botonesGrandes ? 64 : 48 }]} 
                         onPress={() => toggleFaq(faq.id)}
                       >
-                        <Text style={[styles.faqQuestion, { fontSize: getScaledFont(14), color: colores.onSurface }]} numberOfLines={2}>
+                        <Text style={[styles.faqQuestion, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
                           {faq.pregunta}
                         </Text>
                         <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}>
@@ -304,15 +295,15 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
           </Text>
           
           <View style={styles.supportActions}>
-            <TouchableOpacity 
-              style={[styles.supportBtn, { backgroundColor: colores.primary, height: botonesGrandes ? 56 : 40, borderRadius: botonesGrandes ? 28 : 20 }]}
+            <TouchableOpacity accessibilityRole="button" 
+              style={[styles.supportBtn, { backgroundColor: colores.primary, height: botonesGrandes ? 56 : 48, borderRadius: botonesGrandes ? 28 : 24 }]}
               onPress={() => handleSupportAction('WhatsApp')}
             >
               <Text style={[styles.supportBtnText, { fontSize: getScaledFont(13) }]}>WhatsApp</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity 
-              style={[styles.supportBtnOutline, { borderColor: colores.primary, height: botonesGrandes ? 56 : 40, borderRadius: botonesGrandes ? 28 : 20 }]}
+            <TouchableOpacity accessibilityRole="button" 
+              style={[styles.supportBtnOutline, { borderColor: colores.primary, height: botonesGrandes ? 56 : 48, borderRadius: botonesGrandes ? 28 : 24 }]}
               onPress={() => handleSupportAction('Llamada')}
             >
               <Text style={[styles.supportBtnOutlineText, { fontSize: getScaledFont(13), color: colores.primary }]}>Llamar</Text>
@@ -334,9 +325,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   headerBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -402,6 +393,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   faqQuestion: { fontWeight: '700', flex: 1, marginRight: 16 },
   faqAnswerContainer: {

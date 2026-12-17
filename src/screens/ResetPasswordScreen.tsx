@@ -96,6 +96,8 @@ export const ResetPasswordScreen = ({ route, navigation }: any) => {
         <TouchableOpacity 
           style={styles.backButton}
           onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
         >
           <ArrowLeftIcon color={Theme.colors.onSurfaceVariant} size={20} />
         </TouchableOpacity>
@@ -136,6 +138,7 @@ export const ResetPasswordScreen = ({ route, navigation }: any) => {
                   <TextInput
                     style={styles.input}
                     placeholder="Pega el código de correo"
+                    accessibilityLabel="Código de recuperación"
                     placeholderTextColor={Theme.colors.outline}
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -168,12 +171,15 @@ export const ResetPasswordScreen = ({ route, navigation }: any) => {
                     value={value}
                     secureTextEntry={!showPassword}
                     autoCapitalize="none"
+                    accessibilityLabel="Nueva contraseña"
                   />
                 )}
               />
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.visibilityToggle}
                 onPress={() => setShowPassword(!showPassword)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}
               >
                 {showPassword ? (
                   <EyeOffIcon color={Theme.colors.outline} size={22} />
@@ -205,6 +211,7 @@ export const ResetPasswordScreen = ({ route, navigation }: any) => {
                     value={value}
                     secureTextEntry={!showPassword}
                     autoCapitalize="none"
+                    accessibilityLabel="Confirmar contraseña"
                   />
                 )}
               />
@@ -236,6 +243,12 @@ export const ResetPasswordScreen = ({ route, navigation }: any) => {
             style={[styles.button, (loading || !passwordsMatch || !hasMinLength || !hasUppercase || !hasNumber) && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
             disabled={loading || !passwordsMatch || !hasMinLength || !hasUppercase || !hasNumber}
+            accessibilityRole="button"
+            accessibilityLabel="Restablecer contraseña"
+            accessibilityState={{
+              disabled: loading || !passwordsMatch || !hasMinLength || !hasUppercase || !hasNumber,
+              busy: loading,
+            }}
           >
             {loading ? (
               <ActivityIndicator color="#ffffff" />
@@ -261,8 +274,8 @@ const styles = StyleSheet.create({
     marginTop: Platform.OS === 'android' ? 24 : 0,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: Theme.roundness.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -356,7 +369,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   visibilityToggle: {
-    padding: 4,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   visibilityIcon: {
     fontSize: 18,

@@ -109,7 +109,6 @@ export const LoginScreen = ({ navigation }: any) => {
       const { accessToken, refreshToken } = response.data;
       await setSession(biometricSession.user, accessToken, refreshToken);
       await biometricService.updateBiometricRefreshToken(biometricSession, refreshToken);
-      Alert.alert('¡Bienvenido!', `Hola, ${biometricSession.user.nombre}`);
     } catch (error: any) {
       if (error.error === 'cuenta_bloqueada') {
         const retryAfter = error.retryAfter || 900;
@@ -130,14 +129,6 @@ export const LoginScreen = ({ navigation }: any) => {
   biometricAuthRef.current = handleBiometricAuth;
 
   const handleBiometricPress = async () => {
-    if (biometricService.isRunningInExpoGo()) {
-      Alert.alert(
-        'Huella no disponible en Expo Go',
-        'Para probar el inicio con huella, instala una build de desarrollo de CultivIA. Expo Go no permite acceder a la sesión protegida por biometría.'
-      );
-      return;
-    }
-
     const available = await biometricService.isBiometricsAvailable();
     if (!available) {
       Alert.alert('Huella dactilar', 'La autenticación biométrica no está disponible o no hay huellas/rostros registrados en el dispositivo.');
@@ -197,7 +188,6 @@ export const LoginScreen = ({ navigation }: any) => {
               text: 'No, gracias',
               onPress: async () => {
                 await setSession(user, accessToken, refreshToken);
-                Alert.alert('¡Bienvenido!', `Hola, ${user.nombre}`);
               },
               style: 'cancel'
             },
@@ -206,10 +196,8 @@ export const LoginScreen = ({ navigation }: any) => {
               onPress: async () => {
                 const enabled = await biometricService.enableBiometrics(data.identifier, refreshToken, user);
                 await setSession(user, accessToken, refreshToken);
-                if (enabled) {
-                  Alert.alert('¡Bienvenido!', `Hola, ${user.nombre}\n\nInicio de sesión con huella activado.`);
-                } else {
-                  Alert.alert('¡Bienvenido!', `Hola, ${user.nombre}`);
+                if (!enabled) {
+                  Alert.alert('Huella no activada', 'No se pudo activar el inicio con huella. Puede intentarlo en otro momento.');
                 }
               }
             }
@@ -217,7 +205,6 @@ export const LoginScreen = ({ navigation }: any) => {
         );
       } else {
         await setSession(user, accessToken, refreshToken);
-        Alert.alert('¡Bienvenido!', `Hola, ${user.nombre}`);
       }
     } catch (error: any) {
       if (error.error === 'cuenta_bloqueada') {
@@ -273,6 +260,7 @@ export const LoginScreen = ({ navigation }: any) => {
                   <TextInput
                     style={styles.input}
                     placeholder="Ingrese su contacto"
+                    accessibilityLabel="Número de teléfono o correo"
                     placeholderTextColor={Theme.colors.outline}
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -292,7 +280,11 @@ export const LoginScreen = ({ navigation }: any) => {
           <View style={styles.inputGroup}>
             <View style={styles.passwordLabelRow}>
               <Text style={styles.label}>Contraseña</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('ForgotPassword')}
+                accessibilityRole="link"
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+              >
                 <Text style={styles.forgotText}>¿Olvidó su contraseña?</Text>
               </TouchableOpacity>
             </View>
@@ -313,12 +305,15 @@ export const LoginScreen = ({ navigation }: any) => {
                     value={value}
                     secureTextEntry={!showPassword}
                     autoCapitalize="none"
+                    accessibilityLabel="Contraseña"
                   />
                 )}
               />
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.visibilityToggle}
                 onPress={() => setShowPassword(!showPassword)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
               >
                 {showPassword ? (
                   <EyeOffIcon color={Theme.colors.outline} size={22} />
@@ -339,6 +334,9 @@ export const LoginScreen = ({ navigation }: any) => {
             style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
             disabled={loading}
+            accessibilityRole="button"
+            accessibilityLabel="Iniciar sesión"
+            accessibilityState={{ disabled: loading, busy: loading }}
           >
             {loading ? (
               <ActivityIndicator color="#ffffff" />
@@ -350,7 +348,8 @@ export const LoginScreen = ({ navigation }: any) => {
             )}
           </TouchableOpacity>
 
-          {/* Divider */}
+          {/* Huella: solo si el teléfono la admite (no en Expo Go ni sin huellas registradas) */}
+          {isBiometricAvailable && (<>
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
             <Text style={styles.dividerText}>O CONTINUAR CON</Text>
@@ -359,11 +358,17 @@ export const LoginScreen = ({ navigation }: any) => {
 
           {/* Alt Login Options */}
           <View style={styles.altButtonsRow}>
-            <TouchableOpacity style={styles.altButton} onPress={handleBiometricPress}>
+            <TouchableOpacity
+              style={styles.altButton}
+              onPress={handleBiometricPress}
+              accessibilityRole="button"
+              accessibilityLabel="Iniciar sesión con huella"
+            >
               <ShieldIcon color={Theme.colors.secondary} size={20} />
               <Text style={styles.altText}>Huella</Text>
             </TouchableOpacity>
           </View>
+          </>)}
 
         </View>
 
@@ -511,7 +516,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   visibilityToggle: {
-    padding: 4,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   visibilityIcon: {
     fontSize: 18,

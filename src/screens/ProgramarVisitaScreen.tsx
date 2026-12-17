@@ -10,6 +10,7 @@ import {
   Alert,
   Modal,
   Platform,
+  AccessibilityInfo,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { agronomoService } from '../services/agronomoService';
@@ -18,8 +19,6 @@ import { FincaAgronomo, LoteResumen, CrearVisitaRequest } from '../types/visita'
 import { Theme } from '../constants/theme';
 import {
   ArrowLeftIcon,
-  CalendarIcon,
-  ClockIcon,
   SearchIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -27,8 +26,19 @@ import {
   AlertTriangleIcon,
 } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
+import { CampoFecha, CampoHora } from '../components/SelectorFechaHora';
+import { aFechaStr, formatearFechaLarga, formatearHora } from '../utils/calendario';
+
+type ErroresForm = { finca?: string; fechaHora?: string; motivo?: string };
 
 const DURACIONES = [30, 45, 60, 90, 120];
+
+/** Mensaje de error bajo un campo; TalkBack lo anuncia al aparecer. */
+const TextoError = ({ texto, color, escala }: { texto: string; color: string; escala: number }) => (
+  <Text style={{ color, fontSize: escala, marginTop: 6, fontWeight: '600' }} accessibilityLiveRegion="polite">
+    {texto}
+  </Text>
+);
 
 export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
   const { colores, escalaTexto, botonesGrandes } = useAccesibilidad();
@@ -40,7 +50,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
   const [lotes, setLotes] = useState<LoteResumen[]>([]);
   const [loteSeleccionado, setLoteSeleccionado] = useState<LoteResumen | null>(null);
 
-  // Fecha y hora: usamos componentes accesibles con inputs para fecha y hora
+  // Fecha y hora: selectores propios (calendario y franjas), sin escribir a mano
   const hoy = new Date();
   const manana = new Date(hoy);
   manana.setDate(manana.getDate() + 1);
@@ -64,6 +74,9 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
   const [loadingLotes, setLoadingLotes] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
+  const [errores, setErrores] = useState<ErroresForm>({});
+  const limpiarError = (campo: keyof ErroresForm) =>
+    setErrores((e) => (e[campo] ? { ...e, [campo]: undefined } : e));
 
   // Cargar fincas autorizadas
   const cargarFincas = useCallback(async (query: string = '') => {
@@ -86,6 +99,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
   const handleSeleccionarFinca = async (finca: FincaAgronomo) => {
     setFincaSeleccionada(finca);
     setLoteSeleccionado(null);
+    limpiarError('finca');
     setModalFincasVisible(false);
     try {
       setLoadingLotes(true);
@@ -98,52 +112,39 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
     }
   };
 
-  const validarFormulario = (): { valido: boolean; mensaje?: string; fechaIso?: string } => {
+  // Devuelve un error por campo para mostrarlo junto a ese campo (no en un Alert).
+  const validarFormulario = (): { errores: ErroresForm; fechaIso: string } => {
+    const e: ErroresForm = {};
     if (!fincaSeleccionada) {
-      return { valido: false, mensaje: 'Debes seleccionar una finca para la visita' };
+      e.finca = 'Elige la finca que vas a visitar.';
     }
-    if (!motivo.trim() || motivo.trim().length < 5) {
-      return {
-        valido: false,
-        mensaje: 'El motivo de la visita debe tener al menos 5 caracteres',
-      };
+    if (motivo.trim().length < 5) {
+      e.motivo = 'Escribe el motivo de la visita (al menos 5 caracteres).';
     }
-
-    // Validar formato de fecha (YYYY-MM-DD) y hora (HH:mm)
-    const regexFecha = /^\d{4}-\d{2}-\d{2}$/;
-    const regexHora = /^\d{2}:\d{2}$/;
-    if (!regexFecha.test(fechaStr) || !regexHora.test(horaStr)) {
-      return {
-        valido: false,
-        mensaje: 'Formato inválido. Usa formato AAAA-MM-DD para fecha y HH:mm para hora',
-      };
-    }
-
-    const fechaCombinada = new Date(`${fechaStr}T${horaStr}:00`);
+    const fechaIso = `${fechaStr}T${horaStr}:00`;
+    const fechaCombinada = new Date(fechaIso);
     if (isNaN(fechaCombinada.getTime())) {
-      return { valido: false, mensaje: 'La fecha u hora ingresada no es válida' };
+      e.fechaHora = 'Elige una fecha y una hora.';
+    } else if (fechaCombinada <= new Date()) {
+      e.fechaHora = 'La visita debe ser posterior a este momento. Elige otra hora o fecha.';
     }
-
-    const ahora = new Date();
-    if (fechaCombinada <= ahora) {
-      return { valido: false, mensaje: 'La fecha y hora de la visita debe ser en el futuro' };
-    }
-
-    // Formatear ISO LocalDateTime: YYYY-MM-DDTHH:mm:ss
-    const isoString = `${fechaStr}T${horaStr}:00`;
-    return { valido: true, fechaIso: isoString };
+    return { errores: e, fechaIso };
   };
 
   const handleGuardar = () => {
-    const validacion = validarFormulario();
-    if (!validacion.valido) {
-      Alert.alert('Datos incompletos', validacion.mensaje);
+    const { errores: e, fechaIso } = validarFormulario();
+    setErrores(e);
+    const cantidad = Object.keys(e).length;
+    if (cantidad > 0) {
+      AccessibilityInfo.announceForAccessibility(
+        cantidad === 1 ? 'Hay un campo por corregir.' : `Hay ${cantidad} campos por corregir.`
+      );
       return;
     }
 
     Alert.alert(
       'Confirmar Programación',
-      `¿Deseas programar la visita técnica a la finca "${fincaSeleccionada?.nombre}" para el ${fechaStr} a las ${horaStr}?`,
+      `¿Deseas programar la visita técnica a la finca "${fincaSeleccionada?.nombre}" para el ${formatearFechaLarga(fechaStr)} a las ${formatearHora(horaStr)}?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -156,7 +157,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
               const request: CrearVisitaRequest = {
                 fincaId: fincaSeleccionada!.id,
                 loteId: loteSeleccionado ? loteSeleccionado.id : undefined,
-                fechaProgramada: validacion.fechaIso!,
+                fechaProgramada: fechaIso,
                 duracionEstimadaMin: duracionMin,
                 motivo: motivo.trim(),
                 notasPrevias: notasPrevias.trim() || undefined,
@@ -240,7 +241,11 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
               styles.selectTrigger,
               {
                 backgroundColor: colores.surfaceContainerLowest,
-                borderColor: fincaSeleccionada ? colores.primary : colores.outlineVariant,
+                borderColor: errores.finca
+                  ? colores.error
+                  : fincaSeleccionada
+                    ? colores.primary
+                    : colores.outlineVariant,
                 minHeight: botonesGrandes ? 54 : 48,
               },
             ]}
@@ -285,6 +290,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
             </View>
             <ChevronDownIcon color={colores.outline} size={20} />
           </TouchableOpacity>
+          {errores.finca && <TextoError texto={errores.finca} color={colores.error} escala={getScaledFont(13)} />}
         </View>
 
         {/* 2. Selector de Lote (opcional) */}
@@ -368,64 +374,41 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
         )}
 
         {/* 3. Fecha y Hora */}
-        <View style={styles.dateTimeRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
-            <Text style={[styles.label, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
-              Fecha (AAAA-MM-DD) <Text style={{ color: colores.error }}>*</Text>
-            </Text>
-            <View
-              style={[
-                styles.inputWrapper,
-                {
-                  backgroundColor: colores.surfaceContainerLowest,
-                  borderColor: colores.outlineVariant,
-                  minHeight: botonesGrandes ? 54 : 48,
-                },
-              ]}
-            >
-              <CalendarIcon color={colores.secondary} size={18} />
-              <TextInput
-                style={[
-                  styles.textInput,
-                  { fontSize: getScaledFont(14), color: colores.onSurface },
-                ]}
-                value={fechaStr}
-                onChangeText={setFechaStr}
-                placeholder="2026-10-15"
-                placeholderTextColor={colores.outline}
-                accessibilityLabel="Fecha de la visita"
-              />
-            </View>
-          </View>
+        <View style={styles.formGroup}>
+          <Text style={[styles.label, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
+            Fecha de la visita <Text style={{ color: colores.error }}>*</Text>
+          </Text>
+          <CampoFecha
+            value={fechaStr}
+            onChange={(v) => {
+              setFechaStr(v);
+              limpiarError('fechaHora');
+            }}
+            etiqueta="Fecha de la visita"
+            conError={!!errores.fechaHora}
+          />
+        </View>
 
-          <View style={[styles.formGroup, { flex: 1 }]}>
-            <Text style={[styles.label, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
-              Hora (HH:mm) <Text style={{ color: colores.error }}>*</Text>
-            </Text>
-            <View
-              style={[
-                styles.inputWrapper,
-                {
-                  backgroundColor: colores.surfaceContainerLowest,
-                  borderColor: colores.outlineVariant,
-                  minHeight: botonesGrandes ? 54 : 48,
-                },
-              ]}
-            >
-              <ClockIcon color={colores.secondary} size={18} />
-              <TextInput
-                style={[
-                  styles.textInput,
-                  { fontSize: getScaledFont(14), color: colores.onSurface },
-                ]}
-                value={horaStr}
-                onChangeText={setHoraStr}
-                placeholder="09:00"
-                placeholderTextColor={colores.outline}
-                accessibilityLabel="Hora de la visita"
-              />
-            </View>
-          </View>
+        <View style={styles.formGroup}>
+          <Text style={[styles.label, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
+            Hora <Text style={{ color: colores.error }}>*</Text>
+          </Text>
+          <CampoHora
+            value={horaStr}
+            onChange={(v) => {
+              setHoraStr(v);
+              limpiarError('fechaHora');
+            }}
+            etiqueta="Hora de la visita"
+            conError={!!errores.fechaHora}
+            // Si la visita es hoy, las horas que ya pasaron no se pueden elegir
+            deshabilitadas={(h) =>
+              fechaStr === aFechaStr(new Date()) && new Date(`${fechaStr}T${h}:00`) <= new Date()
+            }
+          />
+          {errores.fechaHora && (
+            <TextoError texto={errores.fechaHora} color={colores.error} escala={getScaledFont(13)} />
+          )}
         </View>
 
         {/* 4. Duración Estimada */}
@@ -450,6 +433,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
                   onPress={() => setDuracionMin(d)}
                   accessibilityRole="button"
                   accessibilityLabel={`${d} minutos`}
+                  accessibilityState={{ selected: activo }}
                 >
                   <Text
                     style={[
@@ -479,19 +463,23 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
               styles.textArea,
               {
                 backgroundColor: colores.surfaceContainerLowest,
-                borderColor: colores.outlineVariant,
+                borderColor: errores.motivo ? colores.error : colores.outlineVariant,
                 fontSize: getScaledFont(14),
                 color: colores.onSurface,
               },
             ]}
             value={motivo}
-            onChangeText={setMotivo}
+            onChangeText={(t) => {
+              setMotivo(t);
+              if (t.trim().length >= 5) limpiarError('motivo');
+            }}
             placeholder="Ej: Evaluación fitosanitaria de mazorcas por sospecha de monilia y asesoría en poda..."
             placeholderTextColor={colores.outline}
             multiline
             numberOfLines={3}
             accessibilityLabel="Motivo de la visita"
           />
+          {errores.motivo && <TextoError texto={errores.motivo} color={colores.error} escala={getScaledFont(13)} />}
         </View>
 
         {/* 6. Notas previas (opcional) */}
@@ -565,7 +553,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
               >
                 Seleccionar Finca Autorizada
               </Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar"
                 onPress={() => setModalFincasVisible(false)}
                 style={styles.modalCloseBtn}
               >
@@ -584,7 +572,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
               ]}
             >
               <SearchIcon color={colores.outline} size={18} />
-              <TextInput
+              <TextInput accessibilityLabel="Buscar finca por nombre o municipio"
                 style={[
                   styles.modalSearchInput,
                   { fontSize: getScaledFont(14), color: colores.onSurface },
@@ -619,7 +607,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
             ) : (
               <ScrollView style={{ flex: 1 }}>
                 {fincas.map((f) => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: fincaSeleccionada?.id === f.id }}
                     key={f.id}
                     style={[
                       styles.fincaModalItem,
@@ -675,7 +663,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
               >
                 Seleccionar Lote
               </Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar"
                 onPress={() => setModalLotesVisible(false)}
                 style={styles.modalCloseBtn}
               >
@@ -685,7 +673,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
 
             <ScrollView style={{ flex: 1 }}>
               {/* Opción Toda la finca */}
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[
                   styles.fincaModalItem,
                   { borderBottomColor: colores.outlineVariant },
@@ -717,7 +705,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
               </TouchableOpacity>
 
               {lotes.map((l) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: loteSeleccionado?.id === l.id }}
                   key={l.id}
                   style={[
                     styles.fincaModalItem,
@@ -771,9 +759,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -898,6 +886,10 @@ const styles = StyleSheet.create({
   },
   modalCloseBtn: {
     padding: 8,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalSearchBar: {
     flexDirection: 'row',

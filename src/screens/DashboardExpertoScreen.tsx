@@ -78,7 +78,7 @@ export const DashboardExpertoScreen = ({ navigation }: any) => {
         <View style={styles.loadingContainer}>
           <AlertTriangleIcon color={Theme.colors.error} size={48} />
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={fetchDashboard}>
+          <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={fetchDashboard}>
             <Text style={styles.retryButtonText}>Reintentar</Text>
           </TouchableOpacity>
         </View>
@@ -125,7 +125,7 @@ export const DashboardExpertoScreen = ({ navigation }: any) => {
           const sev = severityColors[item.severidad] || severityColors.MEDIA;
           const resolvedUri = resolveMediaUrl(item.imagenUrl);
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={item.id}
               activeOpacity={0.8}
               onPress={() => {

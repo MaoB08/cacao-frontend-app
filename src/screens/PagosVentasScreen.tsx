@@ -21,7 +21,7 @@ import {
   CheckIcon,
   SyncIcon,
   MapPinIcon,
-  PhoneIcon,
+  HelpCircleIcon,
 } from '../components/Icons';
 import { fetchCacaoPrices, CacaoPriceData } from '../services/cacaoPriceService';
 
@@ -36,7 +36,10 @@ interface VentaRegistrada {
 
 const STORAGE_KEY_VENTAS = '@cultivia_ventas_registradas';
 
-export const PagosVentasScreen = ({ navigation }: any) => {
+export const PagosVentasScreen = ({ navigation, route }: any) => {
+  // Como pestaña ("Ventas") es un destino principal: sin flecha de volver.
+  // Abierta desde Perfil ("PagosVentas") sí vuelve a Perfil.
+  const muestraVolver = route?.name === 'PagosVentas';
   const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
 
   // Estados de datos de mercado
@@ -235,36 +238,51 @@ export const PagosVentasScreen = ({ navigation }: any) => {
     return '$' + Math.round(val).toLocaleString('es-CO');
   };
 
+  // Datos del gráfico de tendencia: rango real del periodo y resumen para TalkBack
+  const historico = priceData?.historico30Dias ?? [];
+  const preciosHistorico = historico.map((h) => h.precioKg);
+  const minHistorico = preciosHistorico.length ? Math.min(...preciosHistorico) : 0;
+  const maxHistorico = preciosHistorico.length ? Math.max(...preciosHistorico) : 0;
+  const ultimoHistorico = historico[historico.length - 1];
+  const resumenGrafico = historico.length
+    ? `Tendencia del precio en el último mes: mínimo ${formatCOP(minHistorico)}, máximo ${formatCOP(maxHistorico)}` +
+      (ultimoHistorico ? `, último registro ${formatCOP(ultimoHistorico.precioKg)} por kilo.` : '.')
+    : 'Sin datos de tendencia.';
+
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={[
-            styles.backBtn,
-            {
-              backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 48 : 40,
-              width: botonesGrandes ? 48 : 40,
-              borderRadius: botonesGrandes ? 24 : 20,
-            },
-          ]}
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Volver"
-        >
-          <ChevronLeftIcon color={colores.primary} size={24} />
-        </TouchableOpacity>
+        {muestraVolver ? (
+          <TouchableOpacity accessibilityRole="button"
+            style={[
+              styles.backBtn,
+              {
+                backgroundColor: colores.surfaceContainer,
+                height: botonesGrandes ? 56 : 48,
+                width: botonesGrandes ? 56 : 48,
+                borderRadius: botonesGrandes ? 28 : 24,
+              },
+            ]}
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Volver"
+          >
+            <ChevronLeftIcon color={colores.primary} size={24} />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: botonesGrandes ? 56 : 48 }} />
+        )}
         <Text style={[styles.title, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
           Pagos y Ventas de Cacao
         </Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.backBtn,
             {
               backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 48 : 40,
-              width: botonesGrandes ? 48 : 40,
-              borderRadius: botonesGrandes ? 24 : 20,
+              height: botonesGrandes ? 56 : 48,
+              width: botonesGrandes ? 56 : 48,
+              borderRadius: botonesGrandes ? 28 : 24,
             },
           ]}
           onPress={loadMarketPrices}
@@ -353,7 +371,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
                   {formatCOP(priceData?.maximoMesKg || 15600)} / kg
                 </Text>
                 <Text style={[styles.maxRecordSub, { fontSize: getScaledFont(11), color: colores.outline }]}>
-                  Alcanzado el {priceData?.maximoFecha}
+                  Alcanzado {/^\d/.test(priceData?.maximoFecha ?? '') ? 'el ' : ''}{priceData?.maximoFecha}
                 </Text>
               </View>
             </View>
@@ -363,11 +381,18 @@ export const PagosVentasScreen = ({ navigation }: any) => {
               <Text style={[styles.chartTitle, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
                 📈 Tendencia del Precio en el Último Mes
               </Text>
-              <View style={styles.chartBarsContainer}>
-                {priceData?.historico30Dias.map((item, idx) => {
-                  const maxVal = priceData.maximoMesKg || 16000;
-                  const heightPct = Math.max(25, Math.round((item.precioKg / maxVal) * 100));
-                  const isMax = item.precioKg === priceData.maximoMesKg;
+              <View
+                style={styles.chartBarsContainer}
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={resumenGrafico}
+              >
+                {priceData?.historico30Dias.map((item) => {
+                  // Escala entre el mínimo y el máximo del periodo: si se mide desde cero,
+                  // variaciones de unos cientos de pesos dejan todas las barras iguales.
+                  const rango = maxHistorico - minHistorico;
+                  const heightPct = rango > 0 ? Math.round(15 + ((item.precioKg - minHistorico) / rango) * 85) : 60;
+                  const isMax = item.precioKg === maxHistorico;
 
                   return (
                     <View key={item.fecha} style={styles.chartBarCol}>
@@ -392,6 +417,12 @@ export const PagosVentasScreen = ({ navigation }: any) => {
                   );
                 })}
               </View>
+              {maxHistorico > minHistorico && (
+                <Text style={[styles.chartBarLabel, { fontSize: getScaledFont(11), color: colores.outline, marginTop: 8 }]}>
+                  Escala del gráfico: de ${(minHistorico / 1000).toFixed(1)}k a ${(maxHistorico / 1000).toFixed(1)}k por kg
+                  (no empieza en cero).
+                </Text>
+              )}
             </View>
           </View>
         )}
@@ -411,7 +442,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
             1. Cantidad a Vender:
           </Text>
           <View style={[styles.inputRow, { borderColor: colores.outlineVariant }]}>
-            <TextInput
+            <TextInput accessibilityLabel="Cantidad a vender"
               style={[styles.numericInput, { fontSize: getScaledFont(18), color: colores.onSurface }]}
               keyboardType="numeric"
               value={cantidadInput}
@@ -424,7 +455,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
                 const isSelected = unidadSeleccionada === u;
                 const label = u === 'kg' ? 'Kg' : u === 'arroba' ? '@ (12.5k)' : 'Carga (125k)';
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: isSelected }}
                     key={u}
                     style={[
                       styles.unitChip,
@@ -453,7 +484,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
             ].map((t) => {
               const isSel = tipoGrano === t.key;
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: isSel }} accessibilityLabel={t.label}
                   key={t.key}
                   style={[
                     styles.optionChip,
@@ -461,9 +492,15 @@ export const PagosVentasScreen = ({ navigation }: any) => {
                   ]}
                   onPress={() => setTipoGrano(t.key as any)}
                 >
-                  <Text style={[styles.optionChipText, { fontSize: getScaledFont(12), color: isSel ? colores.primary : colores.onSurface }]}>
-                    {isSel ? '✓ ' : ''}{t.label}
-                  </Text>
+                  <View style={styles.optionChipFila}>
+                    {/* El ✓ siempre ocupa su espacio para que el chip no cambie de ancho */}
+                    <Text style={[styles.optionChipText, { fontSize: getScaledFont(12), color: colores.primary, opacity: isSel ? 1 : 0 }]}>
+                      ✓{' '}
+                    </Text>
+                    <Text style={[styles.optionChipText, { fontSize: getScaledFont(12), color: isSel ? colores.primary : colores.onSurface }]}>
+                      {t.label}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
               );
             })}
@@ -481,7 +518,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
             ].map((h) => {
               const isSel = humedad === h.key;
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: isSel }} accessibilityLabel={h.label}
                   key={h.key}
                   style={[
                     styles.optionChip,
@@ -489,9 +526,15 @@ export const PagosVentasScreen = ({ navigation }: any) => {
                   ]}
                   onPress={() => setHumedad(h.key as any)}
                 >
-                  <Text style={[styles.optionChipText, { fontSize: getScaledFont(12), color: isSel ? colores.primary : colores.onSurface }]}>
-                    {isSel ? '✓ ' : ''}{h.label}
-                  </Text>
+                  <View style={styles.optionChipFila}>
+                    {/* El ✓ siempre ocupa su espacio para que el chip no cambie de ancho */}
+                    <Text style={[styles.optionChipText, { fontSize: getScaledFont(12), color: colores.primary, opacity: isSel ? 1 : 0 }]}>
+                      ✓{' '}
+                    </Text>
+                    <Text style={[styles.optionChipText, { fontSize: getScaledFont(12), color: isSel ? colores.primary : colores.onSurface }]}>
+                      {h.label}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
               );
             })}
@@ -510,7 +553,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
             </Text>
 
             <TouchableOpacity
-              style={[styles.saveCalcBtn, { backgroundColor: colores.primary, height: botonesGrandes ? 52 : 44 }]}
+              style={[styles.saveCalcBtn, { backgroundColor: colores.primary, height: botonesGrandes ? 56 : 48 }]}
               onPress={handleGuardarVenta}
               disabled={guardandoVenta}
               accessibilityRole="button"
@@ -533,7 +576,7 @@ export const PagosVentasScreen = ({ navigation }: any) => {
               <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
                 📋 Mis Ventas Registradas ({ventasGuardadas.length})
               </Text>
-              <TouchableOpacity onPress={handleBorrarHistorial}>
+              <TouchableOpacity accessibilityRole="button" onPress={handleBorrarHistorial}>
                 <Text style={{ fontSize: getScaledFont(12), color: colores.error, fontWeight: '600' }}>Limpiar</Text>
               </TouchableOpacity>
             </View>
@@ -602,8 +645,8 @@ export const PagosVentasScreen = ({ navigation }: any) => {
                 </Text>
               </View>
               <View style={styles.acopioRow}>
-                <PhoneIcon color={colores.primary} size={16} />
-                <Text style={[styles.acopioText, { fontSize: getScaledFont(12), color: colores.primary, fontWeight: '600' }]}>
+                <HelpCircleIcon color={colores.outline} size={16} />
+                <Text style={[styles.acopioText, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant, fontStyle: 'italic' }]}>
                   {item.nota}
                 </Text>
               </View>
@@ -798,6 +841,7 @@ const styles = StyleSheet.create({
   },
   numericInput: {
     flex: 1,
+    minHeight: 48,
     fontWeight: '700',
     paddingVertical: 4,
   },
@@ -806,6 +850,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   unitChip: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 8,
@@ -821,6 +867,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   optionChip: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
@@ -829,6 +877,7 @@ const styles = StyleSheet.create({
   optionChipText: {
     fontWeight: '600',
   },
+  optionChipFila: { flexDirection: 'row', alignItems: 'center' },
   resultBox: {
     marginTop: 20,
     borderRadius: 16,

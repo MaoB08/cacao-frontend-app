@@ -174,14 +174,14 @@ export const AyudaCategoriaScreen = ({ route, navigation }: any) => {
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.backBtn,
             {
               backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 48 : 40,
-              width: botonesGrandes ? 48 : 40,
-              borderRadius: botonesGrandes ? 24 : 20,
+              height: botonesGrandes ? 56 : 48,
+              width: botonesGrandes ? 56 : 48,
+              borderRadius: botonesGrandes ? 28 : 24,
             },
           ]}
           onPress={() => navigation.goBack()}
@@ -214,7 +214,7 @@ export const AyudaCategoriaScreen = ({ route, navigation }: any) => {
         {/* Buscador */}
         <View style={[styles.searchBox, { backgroundColor: colores.surfaceContainer, borderColor: colores.outlineVariant }]}>
           <SearchIcon color={colores.onSurfaceVariant} size={18} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar en estos artículos"
             style={[styles.searchInput, { fontSize: getScaledFont(14), color: colores.onSurface }]}
             placeholder="Buscar en estos artículos..."
             placeholderTextColor={colores.outline}
@@ -244,7 +244,7 @@ export const AyudaCategoriaScreen = ({ route, navigation }: any) => {
                   },
                 ]}
               >
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
                   style={styles.articleHeader}
                   onPress={() => toggleArticle(art.id)}
                   activeOpacity={0.8}

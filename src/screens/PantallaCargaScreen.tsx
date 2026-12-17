@@ -22,22 +22,20 @@ export const PantallaCargaScreen = ({ route, navigation }: any) => {
   const nombreFinca = user?.nombreFinca ? user.nombreFinca.toUpperCase() : 'MI FINCA CACAOTERA';
   const getScaledFont = (size: number) => size * escalaTexto;
 
-  const messages = [
-    'Estableciendo conexión segura...',
-    'Sincronizando datos del cultivo...',
-    'Cargando modelos de IA...',
-    'Analizando red neuronal...',
-    'Generando diagnóstico de precisión...',
+  // Mensajes según el tiempo real de espera (no pasos inventados): el análisis es una
+  // sola petición al backend, así que solo podemos decir honestamente cuánto lleva.
+  const MENSAJES_ESPERA = [
+    'Analizando la foto de la mazorca…',
+    'Sigue analizando. Con señal débil puede tardar un poco más.',
+    'Está tardando más de lo normal. Revisa tu conexión a internet.',
   ];
 
   const [messageIndex, setMessageIndex] = useState(0);
-  const fadeAnim = useRef(new Animated.Value(1)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
-  // Animación del Halo Resplandeciente y de la Barra de Carga
   useEffect(() => {
-    // Animación de pulso continuo
+    // Animación de pulso continuo del logo
     Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
@@ -55,63 +53,53 @@ export const PantallaCargaScreen = ({ route, navigation }: any) => {
       ])
     ).start();
 
-    // Animación de la Barra de Progreso a 3.5 segundos
-    Animated.timing(progressAnim, {
-      toValue: 1,
-      duration: 3500,
-      useNativeDriver: false,
-      easing: Easing.bezier(0.4, 0, 0.2, 1),
-    }).start();
+    // Barra indeterminada: no conocemos el porcentaje real, así que no fingimos uno.
+    Animated.loop(
+      Animated.timing(progressAnim, {
+        toValue: 1,
+        duration: 1400,
+        useNativeDriver: false,
+        easing: Easing.inOut(Easing.ease),
+      })
+    ).start();
 
-    // Rotación de Mensajes Secuenciales
-    const interval = setInterval(() => {
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }).start(() => {
-        setMessageIndex((prev) => (prev + 1) % messages.length);
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }).start();
-      });
-    }, 750);
+    const avisoLento = setTimeout(() => setMessageIndex(1), 10000);
+    const avisoMuyLento = setTimeout(() => setMessageIndex(2), 25000);
 
-    // Ejecutar el Análisis vía Store/Backend y navegar al finalizar la carga
+    // Ejecutar el análisis y navegar en cuanto haya respuesta (sin esperas añadidas)
     let isMounted = true;
     const run = async () => {
       try {
         const result = await ejecutarAnalisis(imageUri);
-        setTimeout(() => {
-          if (isMounted) {
-            navigation.replace('ResultadoAnalisis', { diagnostico: result, imageUri });
-          }
-        }, 3200);
+        if (isMounted) {
+          navigation.replace('ResultadoAnalisis', { diagnostico: result, imageUri });
+        }
       } catch (err: any) {
-        setTimeout(() => {
-          if (isMounted) {
-            navigation.replace('ErrorAnalisis', {
-              errorMessage: err?.response?.data?.message || err?.message || 'El servicio de análisis neuronal no está disponible actualmente.',
-              imageUri,
-            });
-          }
-        }, 2000);
+        if (isMounted) {
+          navigation.replace('ErrorAnalisis', {
+            errorMessage:
+              err?.mensaje ||
+              err?.response?.data?.message ||
+              err?.message ||
+              'El servicio de análisis neuronal no está disponible actualmente.',
+            imageUri,
+          });
+        }
       }
     };
     run();
 
     return () => {
       isMounted = false;
-      clearInterval(interval);
+      clearTimeout(avisoLento);
+      clearTimeout(avisoMuyLento);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el análisis y las animaciones deben ejecutarse una sola vez por imagen.
   }, []);
 
-  const progressBarWidth = progressAnim.interpolate({
+  const progressBarLeft = progressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
+    outputRange: ['-35%', '100%'],
   });
 
   return (
@@ -148,11 +136,14 @@ export const PantallaCargaScreen = ({ route, navigation }: any) => {
 
       {/* Área Inferior / Estado y Barra de Progreso */}
       <View style={styles.bottomArea}>
-        <Animated.View style={[styles.statusWrapper, { opacity: fadeAnim }]}>
-          <Text style={[styles.statusMessage, { fontSize: getScaledFont(15), color: colores.onSurfaceVariant }]}>
-            {messages[messageIndex]}
+        <View style={styles.statusWrapper}>
+          <Text
+            style={[styles.statusMessage, { fontSize: getScaledFont(15), color: colores.onSurfaceVariant }]}
+            accessibilityLiveRegion="polite"
+          >
+            {MENSAJES_ESPERA[messageIndex]}
           </Text>
-        </Animated.View>
+        </View>
 
         {/* Puntos Rebotantes Animados */}
         <View style={styles.dotsRow}>
@@ -162,13 +153,20 @@ export const PantallaCargaScreen = ({ route, navigation }: any) => {
         </View>
 
         {/* Contenedor de Barra de Progreso */}
-        <View style={[styles.progressTrack, { backgroundColor: colores.surfaceContainer }]}>
+        <View
+          style={[styles.progressTrack, { backgroundColor: colores.surfaceContainer, overflow: 'hidden' }]}
+          accessibilityRole="progressbar"
+          accessibilityLabel="Analizando"
+          accessibilityState={{ busy: true }}
+        >
           <Animated.View
             style={[
               styles.progressBar,
               {
                 backgroundColor: colores.primary,
-                width: progressBarWidth,
+                width: '35%',
+                position: 'absolute',
+                left: progressBarLeft,
               },
             ]}
           />

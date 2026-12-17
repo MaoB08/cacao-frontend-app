@@ -31,7 +31,7 @@ export const MapTypeSelector: React.FC<MapTypeSelectorProps> = ({
       {expanded && (
         <View style={[styles.menu, { backgroundColor: colores.surfaceContainerLowest }]}>
           {MAP_TYPES.map((item) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: currentType === item.key }}
               key={item.key}
               style={[
                 styles.menuItem,
@@ -61,7 +61,7 @@ export const MapTypeSelector: React.FC<MapTypeSelectorProps> = ({
           ))}
         </View>
       )}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tipo de mapa" accessibilityState={{ expanded }}
         style={[styles.fab, { backgroundColor: colores.surfaceContainerLowest }]}
         onPress={() => setExpanded(!expanded)}
       >

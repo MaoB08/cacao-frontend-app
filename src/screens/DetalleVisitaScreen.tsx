@@ -32,6 +32,8 @@ import {
   WhatsAppIcon,
 } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
+import { CampoFecha, CampoHora } from '../components/SelectorFechaHora';
+import { aFechaStr, franjasHorarias } from '../utils/calendario';
 import { useAuthStore } from '../store/useAuthStore';
 import { abrirWhatsApp, llamarTelefono } from '../utils/whatsapp';
 import { getAuthorizedImageSource } from '../utils/mediaUtils';
@@ -90,6 +92,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
   const [modalReprogramarVisible, setModalReprogramarVisible] = useState(false);
   const [nuevaFecha, setNuevaFecha] = useState('');
   const [nuevaHora, setNuevaHora] = useState('');
+  const [errorReprogramar, setErrorReprogramar] = useState<string | null>(null);
 
   // Modal Finalizar
   const [modalFinalizarVisible, setModalFinalizarVisible] = useState(false);
@@ -178,17 +181,16 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
 
   // Acción: Confirmar Reprogramación
   const handleConfirmarReprogramar = async () => {
-    const regexFecha = /^\d{4}-\d{2}-\d{2}$/;
-    const regexHora = /^\d{2}:\d{2}$/;
-    if (!regexFecha.test(nuevaFecha) || !regexHora.test(nuevaHora)) {
-      Alert.alert('Formato inválido', 'Fecha en formato AAAA-MM-DD y hora en HH:mm.');
-      return;
-    }
     const fechaObj = new Date(`${nuevaFecha}T${nuevaHora}:00`);
-    if (fechaObj <= new Date()) {
-      Alert.alert('Fecha inválida', 'La nueva fecha y hora debe ser futura.');
+    if (isNaN(fechaObj.getTime())) {
+      setErrorReprogramar('Elige una fecha y una hora.');
       return;
     }
+    if (fechaObj <= new Date()) {
+      setErrorReprogramar('La nueva fecha y hora deben ser posteriores a este momento.');
+      return;
+    }
+    setErrorReprogramar(null);
 
     try {
       setAccionEnProgreso(true);
@@ -251,7 +253,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
           <Text style={[styles.errorText, { fontSize: getScaledFont(15), color: colores.error }]}>
             {error || 'No se encontró la visita'}
           </Text>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.retryBtn, { backgroundColor: colores.primary }]}
             onPress={cargarDetalle}
           >
@@ -451,8 +453,8 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                   </View>
 
                   <View style={styles.contactoButtonsRow}>
-                    <TouchableOpacity
-                      style={[styles.btnWhatsApp, { minHeight: botonesGrandes ? 48 : 36 }]}
+                    <TouchableOpacity accessibilityRole="button"
+                      style={[styles.btnWhatsApp, { minHeight: botonesGrandes ? 56 : 48 }]}
                       onPress={() => {
                         const fechaStr = new Date(visita.fechaProgramada).toLocaleDateString('es-CO', {
                           day: 'numeric',
@@ -471,11 +473,11 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                       </Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       style={[
                         styles.btnLlamar,
                         {
-                          minHeight: botonesGrandes ? 48 : 36,
+                          minHeight: botonesGrandes ? 56 : 48,
                           borderColor: colores.outlineVariant,
                           backgroundColor: colores.surfaceContainer,
                         },
@@ -731,19 +733,24 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                       {
                         backgroundColor: colores.surfaceContainerLowest,
                         borderColor: colores.primary,
-                        minHeight: botonesGrandes ? 50 : 44,
+                        minHeight: botonesGrandes ? 56 : 48,
                       },
                     ]}
                     onPress={() => {
+                      // Propone la fecha actual de la visita; si ya pasó, mañana.
+                      // La hora se ajusta a la franja de 30 min más cercana (6:00 a 18:00).
                       const d = new Date(visita.fechaProgramada);
-                      setNuevaFecha(
-                        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-                          d.getDate()
-                        ).padStart(2, '0')}`
-                      );
-                      setNuevaHora(
-                        `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-                      );
+                      const propuesta = d.getTime() > Date.now() ? d : new Date(Date.now() + 24 * 3600 * 1000);
+                      setNuevaFecha(aFechaStr(propuesta));
+                      const franjas = franjasHorarias();
+                      const minutos = d.getHours() * 60 + d.getMinutes();
+                      const hora = franjas.reduce((mejor, f) => {
+                        const [h, m] = f.split(':').map(Number);
+                        const [hm, mm] = mejor.split(':').map(Number);
+                        return Math.abs(h * 60 + m - minutos) < Math.abs(hm * 60 + mm - minutos) ? f : mejor;
+                      }, franjas[0]);
+                      setNuevaHora(hora);
+                      setErrorReprogramar(null);
                       setModalReprogramarVisible(true);
                     }}
                     accessibilityRole="button"
@@ -761,7 +768,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                       {
                         backgroundColor: colores.surfaceContainerLowest,
                         borderColor: '#b91c1c',
-                        minHeight: botonesGrandes ? 50 : 44,
+                        minHeight: botonesGrandes ? 56 : 48,
                       },
                     ]}
                     onPress={() => setModalCancelarVisible(true)}
@@ -804,7 +811,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                     {
                       backgroundColor: colores.surfaceContainerLowest,
                       borderColor: colores.primary,
-                      minHeight: botonesGrandes ? 50 : 44,
+                      minHeight: botonesGrandes ? 56 : 48,
                     },
                   ]}
                   onPress={() => setModalFinalizarVisible(true)}
@@ -832,7 +839,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
             <Text style={[styles.modalSubtitle, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant }]}>
               Indica el motivo de la cancelación para que quede registrado en el historial:
             </Text>
-            <TextInput
+            <TextInput accessibilityLabel="Motivo de la cancelación"
               style={[
                 styles.modalTextInput,
                 {
@@ -850,13 +857,13 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
               numberOfLines={3}
             />
             <View style={styles.modalBtnsRow}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtnSec, { borderColor: colores.outline }]}
                 onPress={() => setModalCancelarVisible(false)}
               >
                 <Text style={{ color: colores.outline, fontWeight: '700' }}>Volver</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtnPrim, { backgroundColor: '#b91c1c' }]}
                 onPress={handleConfirmarCancelar}
               >
@@ -880,49 +887,50 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
 
             <View style={{ gap: 12, marginVertical: 14 }}>
               <View>
-                <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Nueva fecha (AAAA-MM-DD)</Text>
-                <TextInput
-                  style={[
-                    styles.singleInput,
-                    {
-                      backgroundColor: colores.surfaceContainer,
-                      borderColor: colores.outlineVariant,
-                      fontSize: getScaledFont(14),
-                      color: colores.onSurface,
-                    },
-                  ]}
+                <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Nueva fecha</Text>
+                <CampoFecha
                   value={nuevaFecha}
-                  onChangeText={setNuevaFecha}
-                  placeholder="2026-10-20"
+                  onChange={(v) => {
+                    setNuevaFecha(v);
+                    setErrorReprogramar(null);
+                  }}
+                  etiqueta="Nueva fecha"
+                  conError={!!errorReprogramar}
                 />
               </View>
               <View>
-                <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Nueva hora (HH:mm)</Text>
-                <TextInput
-                  style={[
-                    styles.singleInput,
-                    {
-                      backgroundColor: colores.surfaceContainer,
-                      borderColor: colores.outlineVariant,
-                      fontSize: getScaledFont(14),
-                      color: colores.onSurface,
-                    },
-                  ]}
+                <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Nueva hora</Text>
+                <CampoHora
                   value={nuevaHora}
-                  onChangeText={setNuevaHora}
-                  placeholder="14:00"
+                  onChange={(v) => {
+                    setNuevaHora(v);
+                    setErrorReprogramar(null);
+                  }}
+                  etiqueta="Nueva hora"
+                  conError={!!errorReprogramar}
+                  deshabilitadas={(h) =>
+                    nuevaFecha === aFechaStr(new Date()) && new Date(`${nuevaFecha}T${h}:00`) <= new Date()
+                  }
                 />
+                {errorReprogramar && (
+                  <Text
+                    style={{ color: colores.error, fontSize: getScaledFont(13), marginTop: 6, fontWeight: '600' }}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {errorReprogramar}
+                  </Text>
+                )}
               </View>
             </View>
 
             <View style={styles.modalBtnsRow}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtnSec, { borderColor: colores.outline }]}
                 onPress={() => setModalReprogramarVisible(false)}
               >
                 <Text style={{ color: colores.outline, fontWeight: '700' }}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtnPrim, { backgroundColor: colores.primary }]}
                 onPress={handleConfirmarReprogramar}
               >
@@ -953,7 +961,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Plantas revisadas</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Plantas revisadas"
                     style={[
                       styles.singleInput,
                       {
@@ -971,7 +979,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Plantas enfermas</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Plantas enfermas"
                     style={[
                       styles.singleInput,
                       {
@@ -991,7 +999,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
 
               <View>
                 <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Observaciones de campo</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Observaciones de campo"
                   style={[
                     styles.modalTextInput,
                     {
@@ -1011,7 +1019,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
 
               <View>
                 <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Recomendaciones agronómicas</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Recomendaciones agronómicas"
                   style={[
                     styles.modalTextInput,
                     {
@@ -1031,7 +1039,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
 
               <View>
                 <Text style={[styles.infoLabel, { fontSize: getScaledFont(12) }]}>Informe general / Conclusiones</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Informe general o conclusiones"
                   style={[
                     styles.modalTextInput,
                     {
@@ -1051,13 +1059,13 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
             </View>
 
             <View style={styles.modalBtnsRow}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtnSec, { borderColor: colores.outline }]}
                 onPress={() => setModalFinalizarVisible(false)}
               >
                 <Text style={{ color: colores.outline, fontWeight: '700' }}>Volver</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtnPrim, { backgroundColor: colores.primary }]}
                 onPress={handleConfirmarFinalizar}
               >
@@ -1083,9 +1091,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1111,6 +1119,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   retryBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: Theme.roundness.md,
@@ -1342,12 +1352,16 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   modalBtnSec: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: Theme.roundness.md,
     borderWidth: 1,
   },
   modalBtnPrim: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: Theme.roundness.md,

@@ -92,7 +92,7 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" 
           style={[styles.headerBtn, { backgroundColor: colores.surfaceContainer }]}
           onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Inicio')}
           accessibilityLabel="Volver a la pantalla anterior"
@@ -122,7 +122,7 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
         {/* Search */}
         <View style={[styles.searchContainer, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
           <SearchIcon color={colores.outline} size={20} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar experto o especialidad"
             placeholder="Buscar experto o especialidad..."
             placeholderTextColor={colores.onSurfaceVariant}
             value={search}
@@ -140,7 +140,7 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
           {especialidades.map((spec) => {
             const isSelected = selectedSpec === spec;
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: isSelected }}
                 key={spec}
                 style={[
                   styles.chip,
@@ -227,12 +227,12 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
                       </Text>
                     </View>
 
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       style={[
                         styles.chatBtn,
                         { 
                           backgroundColor: '#25D366',
-                          height: botonesGrandes ? 52 : 36,
+                          height: botonesGrandes ? 56 : 48,
                           borderRadius: botonesGrandes ? 26 : 18,
                           flexDirection: 'row',
                           alignItems: 'center',
@@ -272,8 +272,8 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
           <Text style={[styles.iaBannerDesc, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
             Escanea tu mazorca con nuestra cámara IA para obtener un diagnóstico clínico inmediato en segundos.
           </Text>
-          <TouchableOpacity 
-            style={[styles.iaBannerBtn, { backgroundColor: colores.primary, height: botonesGrandes ? 56 : 40, borderRadius: botonesGrandes ? 28 : 20 }]}
+          <TouchableOpacity accessibilityRole="button" 
+            style={[styles.iaBannerBtn, { backgroundColor: colores.primary, height: botonesGrandes ? 56 : 48, borderRadius: botonesGrandes ? 28 : 24 }]}
             onPress={() => navigation.navigate('Cámara')}
           >
             <Text style={[styles.iaBannerBtnText, { fontSize: getScaledFont(13) }]}>
@@ -296,9 +296,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   headerBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -320,6 +320,8 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, marginLeft: 8, padding: 0 },
   chipsScroll: { paddingBottom: 16, gap: 8 },
   chip: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,

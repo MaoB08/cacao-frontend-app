@@ -162,6 +162,7 @@ export const RegisterScreen = ({ navigation }: any) => {
                   <TextInput
                     style={styles.input}
                     placeholder="Escribe tu nombre"
+                    accessibilityLabel="Nombre completo"
                     placeholderTextColor={Theme.colors.outline}
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -184,6 +185,8 @@ export const RegisterScreen = ({ navigation }: any) => {
                 style={styles.disabledInput}
                 value={DEPARTAMENTO_COLOMBIA}
                 editable={false}
+                accessibilityLabel={`Departamento: ${DEPARTAMENTO_COLOMBIA}`}
+                accessibilityState={{ disabled: true }}
               />
             </View>
           </View>
@@ -194,6 +197,8 @@ export const RegisterScreen = ({ navigation }: any) => {
             <TouchableOpacity 
               style={[styles.inputWrapper, errors.municipio && styles.inputErrorBorder]}
               onPress={() => setMunicipioModalVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Municipio: ${selectedMunicipio || 'sin seleccionar'}. Cambiar municipio`}
             >
               <View style={styles.iconContainer}>
                 <HomeIcon color={Theme.colors.secondary} size={20} />
@@ -220,6 +225,7 @@ export const RegisterScreen = ({ navigation }: any) => {
                   <TextInput
                     style={styles.input}
                     placeholder="Ej. Finca La Variante"
+                    accessibilityLabel="Nombre de la finca, opcional"
                     placeholderTextColor={Theme.colors.outline}
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -244,6 +250,7 @@ export const RegisterScreen = ({ navigation }: any) => {
                   <TextInput
                     style={styles.input}
                     placeholder="310 000 0000"
+                    accessibilityLabel="Número de teléfono"
                     placeholderTextColor={Theme.colors.outline}
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -271,6 +278,7 @@ export const RegisterScreen = ({ navigation }: any) => {
                   <TextInput
                     style={styles.input}
                     placeholder="ejemplo@correo.com"
+                    accessibilityLabel="Correo electrónico, opcional"
                     placeholderTextColor={Theme.colors.outline}
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -304,12 +312,15 @@ export const RegisterScreen = ({ navigation }: any) => {
                     value={value}
                     secureTextEntry={!showPassword}
                     autoCapitalize="none"
+                    accessibilityLabel="Contraseña"
                   />
                 )}
               />
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.visibilityToggle}
                 onPress={() => setShowPassword(!showPassword)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
               >
                 {showPassword ? (
                   <EyeOffIcon color={Theme.colors.outline} size={22} />
@@ -346,6 +357,9 @@ export const RegisterScreen = ({ navigation }: any) => {
             style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
             disabled={loading}
+            accessibilityRole="button"
+            accessibilityLabel="Registrarse"
+            accessibilityState={{ disabled: loading, busy: loading }}
           >
             {loading ? (
               <ActivityIndicator color="#2a1700" />
@@ -365,6 +379,7 @@ export const RegisterScreen = ({ navigation }: any) => {
             <Text 
               style={styles.loginLink}
               onPress={() => navigation.navigate('Login')}
+              accessibilityRole="link"
             >
               Ya tengo una cuenta
             </Text>
@@ -392,6 +407,8 @@ export const RegisterScreen = ({ navigation }: any) => {
                         setValue('municipio', item, { shouldValidate: true });
                         setMunicipioModalVisible(false);
                       }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: selectedMunicipio === item }}
                     >
                       <Text style={[styles.modalItemText, selectedMunicipio === item && styles.modalItemSelectedText]}>
                         {item}
@@ -404,6 +421,7 @@ export const RegisterScreen = ({ navigation }: any) => {
                 <TouchableOpacity
                   style={styles.modalCloseButton}
                   onPress={() => setMunicipioModalVisible(false)}
+                  accessibilityRole="button"
                 >
                   <Text style={styles.modalCloseButtonText}>Cancelar</Text>
                 </TouchableOpacity>
@@ -541,7 +559,10 @@ const styles = StyleSheet.create({
     color: Theme.colors.secondary,
   },
   visibilityToggle: {
-    padding: 4,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   visibilityIcon: {
     fontSize: 18,

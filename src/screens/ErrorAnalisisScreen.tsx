@@ -64,7 +64,7 @@ export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
         {/* Acciones */}
         <View style={styles.actionsContainer}>
           {imageUri && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reintentar análisis"
               style={[
                 styles.primaryButton,
                 botonesGrandes && styles.largeButton,
@@ -79,7 +79,7 @@ export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
             </TouchableOpacity>
           )}
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tomar nueva fotografía"
             style={[
               styles.secondaryButton,
               botonesGrandes && styles.largeButton,
@@ -93,7 +93,7 @@ export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Consultar a un agrónomo experto"
             style={[styles.outlineButton, botonesGrandes && styles.largeButton]}
             onPress={() => navigation.navigate('ChatExperto')}
             activeOpacity={0.8}
@@ -222,6 +222,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   outlineButton: {
+    minHeight: 48,
     width: '100%',
     paddingVertical: 12,
     alignItems: 'center',

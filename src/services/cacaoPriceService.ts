@@ -71,7 +71,8 @@ export const fetchCacaoPrices = async (): Promise<CacaoPriceData> => {
       const quotes = result.indicators?.quote?.[0]?.close || [];
 
       let maxKg = copPerKg;
-      let maxTimestampStr = 'este mes';
+      // Si ningún día supera el precio actual, el máximo es el de hoy
+      let maxTimestampStr = 'hoy';
       const historicoPoints: DailyPricePoint[] = [];
 
       for (let i = 0; i < timestamps.length; i += Math.max(1, Math.floor(timestamps.length / 8))) {

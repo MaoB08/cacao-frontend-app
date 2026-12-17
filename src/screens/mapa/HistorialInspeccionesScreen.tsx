@@ -53,7 +53,7 @@ export const HistorialInspeccionesScreen = () => {
   }, [cargarInspecciones]);
 
   const renderInspeccion = ({ item }: { item: Inspeccion }) => (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={[styles.card, { backgroundColor: colores.surfaceContainerLowest }]}
       onPress={() => navigation.navigate('DetalleInspeccion', { inspeccionId: item.id })}
       activeOpacity={0.7}
@@ -162,13 +162,13 @@ export const HistorialInspeccionesScreen = () => {
     <View style={[styles.container, { backgroundColor: colores.background, paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver" onPress={() => navigation.goBack()} style={styles.backButton}>
           <Text style={[styles.backIcon, { color: colores.onSurface }]}>←</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colores.onSurface, fontSize: 18 * escalaTexto }]}>
           Historial de inspecciones
         </Text>
-        <View style={{ width: 44 }} />
+        <View style={{ width: 48 }} />
       </View>
 
       {inspecciones.length === 0 ? (
@@ -214,8 +214,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

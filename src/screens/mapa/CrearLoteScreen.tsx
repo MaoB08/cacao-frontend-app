@@ -292,7 +292,7 @@ export const CrearLoteScreen = () => {
       )}
 
       {/* Botón regresar */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver"
         style={[styles.backButton, { top: insets.top + 12 }]}
         onPress={tracker.estado === 'idle' ? () => navigation.goBack() : handleCancelar}
       >
@@ -342,7 +342,7 @@ export const CrearLoteScreen = () => {
             <Text style={[styles.instruction, { color: colores.onSurfaceVariant, fontSize: 14 * escalaTexto }]}>
               Camina alrededor de tu terreno{'\n'}para delimitarlo automáticamente
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Iniciar recorrido"
               style={[styles.mainButton, { backgroundColor: colores.primary }]}
               onPress={handleIniciar}
             >
@@ -356,7 +356,7 @@ export const CrearLoteScreen = () => {
         {/* Estado: Tracking → Pausar / Finalizar */}
         {tracker.estado === 'tracking' && (
           <View style={styles.trackingControls}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Pausar recorrido"
               style={[styles.controlButton, { borderColor: colores.outline }]}
               onPress={tracker.pausarRecorrido}
             >
@@ -364,7 +364,7 @@ export const CrearLoteScreen = () => {
                 ⏸ Pausar
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Finalizar recorrido"
               style={[styles.controlButton, styles.finishButton, { backgroundColor: colores.primary }]}
               onPress={handleFinalizar}
             >
@@ -378,7 +378,7 @@ export const CrearLoteScreen = () => {
         {/* Estado: Paused → Reanudar / Finalizar */}
         {tracker.estado === 'paused' && (
           <View style={styles.trackingControls}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reanudar recorrido"
               style={[styles.controlButton, { borderColor: colores.outline }]}
               onPress={tracker.reanudarRecorrido}
             >
@@ -386,7 +386,7 @@ export const CrearLoteScreen = () => {
                 ▶ Reanudar
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Finalizar recorrido"
               style={[styles.controlButton, styles.finishButton, { backgroundColor: colores.primary }]}
               onPress={handleFinalizar}
             >
@@ -412,7 +412,7 @@ export const CrearLoteScreen = () => {
               Tu lote ha sido delimitado exitosamente.{'\n'}Asígnale un nombre para identificarlo.
             </Text>
 
-            <TextInput
+            <TextInput accessibilityLabel="Nombre del lote"
               style={[
                 styles.input,
                 {
@@ -428,7 +428,7 @@ export const CrearLoteScreen = () => {
               autoFocus
             />
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Variedad de cacao: ${variedadCacao || 'sin seleccionar'}. Cambiar variedad`}
               style={[
                 styles.selectWrapper,
                 {
@@ -454,7 +454,7 @@ export const CrearLoteScreen = () => {
             </TouchableOpacity>
 
             <View style={styles.modalActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalButton, { borderColor: colores.outline }]}
                 onPress={() => setShowModal(false)}
                 disabled={guardando}
@@ -463,7 +463,7 @@ export const CrearLoteScreen = () => {
                   Cancelar
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Guardar lote"
                 style={[styles.modalButton, { backgroundColor: colores.primary }]}
                 onPress={handleGuardarLote}
                 disabled={guardando}
@@ -492,7 +492,7 @@ export const CrearLoteScreen = () => {
               data={VARIEDADES_CACAO}
               keyExtractor={(item) => item}
               renderItem={({ item }) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: variedadCacao === item }}
                   style={styles.modalItem}
                   onPress={() => {
                     setVariedadCacao(item);
@@ -507,7 +507,7 @@ export const CrearLoteScreen = () => {
               )}
               ItemSeparatorComponent={() => <View style={[styles.modalSeparator, { backgroundColor: colores.outlineVariant }]} />}
             />
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.modalCloseButton, { backgroundColor: colores.surfaceContainer }]}
               onPress={() => setVariedadModalVisible(false)}
             >
@@ -600,7 +600,7 @@ export const CrearLoteScreen = () => {
               Ingresa los datos de tu finca para poder asociarle lotes.
             </Text>
 
-            <TextInput
+            <TextInput accessibilityLabel="Nombre de la finca"
               style={[
                 styles.input,
                 {
@@ -615,7 +615,7 @@ export const CrearLoteScreen = () => {
               onChangeText={setNuevaFincaNombre}
             />
 
-            <TextInput
+            <TextInput accessibilityLabel="Departamento"
               style={[
                 styles.input,
                 {
@@ -630,7 +630,7 @@ export const CrearLoteScreen = () => {
               onChangeText={setNuevaFincaDepto}
             />
 
-            <TextInput
+            <TextInput accessibilityLabel="Municipio"
               style={[
                 styles.input,
                 {
@@ -646,7 +646,7 @@ export const CrearLoteScreen = () => {
             />
 
             <View style={styles.modalActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalButton, { borderColor: colores.outline }]}
                 onPress={() => setShowCrearFincaModal(false)}
                 disabled={creandoFinca}
@@ -655,7 +655,7 @@ export const CrearLoteScreen = () => {
                   Cancelar
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Guardar finca"
                 style={[styles.modalButton, { backgroundColor: colores.primary }]}
                 onPress={handleCrearFinca}
                 disabled={creandoFinca}
@@ -686,9 +686,9 @@ const styles = StyleSheet.create({
   backButton: {
     position: 'absolute',
     left: 24,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: 'rgba(0,0,0,0.6)',
     alignItems: 'center',
     justifyContent: 'center',

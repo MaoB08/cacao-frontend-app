@@ -23,15 +23,26 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
     useShallow((s) => ({ perfil: s.perfil, updatePerfil: s.updatePerfil })),
   );
   const [notif, setNotif] = useState(perfil ? perfil.notificacionesActivas : true);
-  const [toastVisible, setToastVisible] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
-  const handleSave = async () => {
+  // Un solo modelo de guardado: todo en esta pantalla se aplica al instante.
+  // Las notificaciones se guardan en el backend al cambiar el interruptor.
+  const cambiarNotificaciones = async (valor: boolean) => {
+    setNotif(valor);
     try {
-      await updatePerfil({ notificacionesActivas: notif });
-      setToastVisible(true);
+      await updatePerfil({ notificacionesActivas: valor });
+      setToast(valor ? 'Notificaciones activadas' : 'Notificaciones desactivadas');
     } catch (err) {
+      setNotif(!valor);
+      setToast('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.');
       console.warn('Error al guardar notificaciones', err);
     }
+  };
+
+  const ETIQUETAS_TAMANO: Record<TamanoTextoType, string> = {
+    pequeno: 'Pequeño',
+    normal: 'Normal',
+    grande: 'Grande',
   };
 
   // Base font sizing helper
@@ -40,7 +51,7 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver" 
           style={[styles.backBtn, { backgroundColor: colores.surfaceContainer }]} 
           onPress={() => navigation.goBack()}
         >
@@ -74,7 +85,7 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
           
           <View style={styles.selectorRow}>
             {(['pequeno', 'normal', 'grande'] as TamanoTextoType[]).map((t) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: tamanoTexto === t }}
                 key={t}
                 style={[
                   styles.selectorBtn,
@@ -90,7 +101,7 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
                     tamanoTexto === t ? { color: '#ffffff', fontWeight: '700' } : { color: colores.onSurface }
                   ]}
                 >
-                  {t.toUpperCase()}
+                  {ETIQUETAS_TAMANO[t]}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -108,7 +119,7 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
                 Optimiza colores para legibilidad bajo luz solar directa.
               </Text>
             </View>
-            <Switch
+            <Switch accessibilityLabel="Alto contraste"
               value={altoContraste}
               onValueChange={setAltoContraste}
               trackColor={{ false: '#dcdcdc', true: colores.primary }}
@@ -127,7 +138,7 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
                 Aumenta las áreas táctiles para evitar toques erróneos.
               </Text>
             </View>
-            <Switch
+            <Switch accessibilityLabel="Botones grandes"
               value={botonesGrandes}
               onValueChange={setBotonesGrandes}
               trackColor={{ false: '#dcdcdc', true: colores.primary }}
@@ -157,36 +168,24 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
                 Avisos de visitas técnicas programadas, cambios y alertas de diagnóstico, en la bandeja de la app.
               </Text>
             </View>
-            <Switch
+            <Switch accessibilityLabel="Notificaciones"
               value={notif}
-              onValueChange={setNotif}
+              onValueChange={cambiarNotificaciones}
               trackColor={{ false: '#dcdcdc', true: colores.primary }}
               thumbColor={notif ? '#ffffff' : '#f4f3f4'}
             />
           </View>
         </View>
 
-        <TouchableOpacity
-          style={[
-            styles.saveBtn,
-            {
-              backgroundColor: colores.primary,
-              height: botonesGrandes ? 64 : 48,
-              borderRadius: botonesGrandes ? 32 : 24,
-            }
-          ]}
-          onPress={handleSave}
-        >
-          <Text style={[styles.saveBtnText, { fontSize: getScaledFont(16) }]}>
-            Guardar Cambios
-          </Text>
-        </TouchableOpacity>
+        <Text style={[styles.settingDesc, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant, marginTop: 16, textAlign: 'center' }]}>
+          Los cambios se guardan automáticamente.
+        </Text>
       </ScrollView>
 
       <Toast
-        message="Configuración guardada exitosamente"
-        visible={toastVisible}
-        onHide={() => setToastVisible(false)}
+        message={toast ?? ''}
+        visible={toast !== null}
+        onHide={() => setToast(null)}
       />
     </SafeAreaView>
   );
@@ -202,9 +201,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -229,8 +228,8 @@ const styles = StyleSheet.create({
   selectorRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
   selectorBtn: {
     flex: 1,
-    height: 40,
-    borderRadius: 20,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -239,16 +238,4 @@ const styles = StyleSheet.create({
   selectorText: { fontWeight: '600' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   divider: { height: 1, backgroundColor: '#f0f0f0', marginVertical: 14 },
-  saveBtn: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  saveBtnText: { color: '#ffffff', fontWeight: '700' },
 });

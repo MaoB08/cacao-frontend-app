@@ -81,6 +81,8 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
         <TouchableOpacity 
           style={styles.backButton}
           onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
         >
           <ArrowLeftIcon color={Theme.colors.onSurfaceVariant} size={20} />
         </TouchableOpacity>
@@ -113,6 +115,7 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
                   <TextInput
                     style={styles.input}
                     placeholder="nombre@ejemplo.com"
+                    accessibilityLabel="Correo electrónico"
                     placeholderTextColor={Theme.colors.outline}
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -131,6 +134,9 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
             style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
             disabled={loading}
+            accessibilityRole="button"
+            accessibilityLabel="Enviar instrucciones"
+            accessibilityState={{ disabled: loading, busy: loading }}
           >
             {loading ? (
               <ActivityIndicator color="#ffffff" />
@@ -147,6 +153,7 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
         <TouchableOpacity 
           style={styles.backLinkButton}
           onPress={() => navigation.navigate('Login')}
+          accessibilityRole="link"
         >
           <Text style={styles.backLinkText}>Volver al inicio de sesión</Text>
         </TouchableOpacity>
@@ -167,8 +174,8 @@ const styles = StyleSheet.create({
     marginTop: Platform.OS === 'android' ? 24 : 0,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: Theme.roundness.full,
     alignItems: 'center',
     justifyContent: 'center',

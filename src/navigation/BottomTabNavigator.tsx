@@ -36,7 +36,8 @@ export const BottomTabNavigator = () => {
   const isExperto = user?.rol === 'EXPERTO';
 
   const bottomPadding = insets.bottom > 0 ? insets.bottom : 12;
-  const tabBarHeight = 60 + bottomPadding;
+  // 64 dp de contenido para que cada pestaña tenga al menos 48 dp de área táctil
+  const tabBarHeight = 64 + bottomPadding;
 
   const screenOptions = {
     headerShown: false,
@@ -261,20 +262,21 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontSize: 10,
     fontWeight: '700',
-    marginTop: 2,
+    marginTop: 6,
   },
   tabItem: {
     paddingVertical: 4,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  // Píldora (indicador de Material 3) en lugar de un círculo de 42 dp: el hueco del
+  // icono mide ~28 dp y el círculo se montaba sobre el nombre de la pestaña.
   iconWrapper: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 56,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 2,
   },
   activeIconWrapper: {
     backgroundColor: Theme.colors.primary,

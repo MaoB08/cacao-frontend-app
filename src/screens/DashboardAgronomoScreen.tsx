@@ -369,7 +369,7 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
                 styles.emptyActionBtn,
                 {
                   backgroundColor: colores.surfaceContainer,
-                  minHeight: botonesGrandes ? 50 : 44,
+                  minHeight: botonesGrandes ? 56 : 48,
                 },
               ]}
               onPress={handleIrAProgramar}
@@ -512,6 +512,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   retryButton: {
+    minHeight: 48,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: Theme.roundness.md,
@@ -628,6 +629,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   emptyActionBtn: {
+    minHeight: 48,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: Theme.roundness.md,

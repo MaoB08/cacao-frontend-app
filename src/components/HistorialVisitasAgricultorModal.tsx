@@ -228,14 +228,14 @@ export const HistorialVisitasAgricultorModal = ({
               Visitas Técnicas
             </Text>
           </View>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[
               styles.closeButton,
               {
                 backgroundColor: colores.surfaceContainer,
-                height: botonesGrandes ? 48 : 40,
-                width: botonesGrandes ? 48 : 40,
-                borderRadius: botonesGrandes ? 24 : 20,
+                height: botonesGrandes ? 56 : 48,
+                width: botonesGrandes ? 56 : 48,
+                borderRadius: botonesGrandes ? 28 : 24,
               },
             ]}
             onPress={onClose}
@@ -263,13 +263,13 @@ export const HistorialVisitasAgricultorModal = ({
               COMPLETADAS: 'Completadas',
             };
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: active }}
                 key={tab}
                 style={[
                   styles.tabButton,
                   {
                     backgroundColor: active ? colores.primary : colores.surfaceContainer,
-                    height: botonesGrandes ? 46 : 38,
+                    height: botonesGrandes ? 56 : 48,
                   },
                 ]}
                 onPress={() => setFiltro(tab)}
@@ -305,7 +305,7 @@ export const HistorialVisitasAgricultorModal = ({
             <Text style={[styles.errorText, { color: colores.error, fontSize: getScaledFont(15) }]}>
               {error}
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.retryBtn, { backgroundColor: colores.primary }]}
               onPress={fetchVisitas}
             >
@@ -500,6 +500,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
     marginTop: 16,
     paddingHorizontal: 24,
     paddingVertical: 10,
