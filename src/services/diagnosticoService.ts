@@ -69,4 +69,12 @@ export const diagnosticoService = {
     const response = await api.get<DiagnosticoResult[]>('/diagnosticos');
     return response.data;
   },
+
+  /**
+   * Obtiene un diagnóstico guardado, con su clase y recomendaciones.
+   */
+  obtenerDiagnostico: async (id: string): Promise<DiagnosticoResult> => {
+    const response = await api.get<DiagnosticoResult>(`/diagnosticos/${id}`);
+    return response.data;
+  },
 };

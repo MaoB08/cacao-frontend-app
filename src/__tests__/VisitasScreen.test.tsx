@@ -136,7 +136,21 @@ describe('VisitasScreen', () => {
     fireEvent.press(screen.getByText('Historial'));
 
     await waitFor(() => {
-      expect(visitaService.listarVisitas).toHaveBeenCalled();
+      expect(visitaService.listarVisitas).toHaveBeenLastCalledWith(
+        expect.objectContaining({ estado: 'COMPLETADA,CANCELADA', page: 0 }),
+      );
+      expect(screen.getByText(/Control de plagas/)).toBeTruthy();
     });
+  });
+
+  it('busca en el servidor, dentro de los estados de la pestaña', async () => {
+    const screen = await render(<VisitasScreen navigation={{ navigate: jest.fn() }} />);
+    await waitFor(() => expect(screen.getByText('Finca La Esmeralda')).toBeTruthy());
+    await fireEvent.changeText(screen.getByLabelText('Buscar visitas'), ' Ocaña ');
+    await waitFor(() =>
+      expect(visitaService.listarVisitas).toHaveBeenLastCalledWith({
+        estado: 'PROGRAMADA,EN_CURSO,REPROGRAMADA', busqueda: 'Ocaña', page: 0, size: 20,
+      }),
+    );
   });
 });

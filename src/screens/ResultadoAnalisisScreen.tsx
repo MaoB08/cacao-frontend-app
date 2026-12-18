@@ -48,8 +48,8 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
     if (!idResumen) return;
     let activo = true;
     diagnosticoService
-      .obtenerHistorial()
-      .then((lista) => activo && setCompleto(lista.find((d) => d.id === idResumen) ?? null))
+      .obtenerDiagnostico(idResumen)
+      .then((guardado) => activo && setCompleto(guardado))
       .catch(() => {
         // Sin conexión se sigue mostrando el resumen
       });

@@ -15,7 +15,8 @@ import {
 } from '../types/visita';
 
 export interface ListarVisitasParams {
-  estado?: string;
+  estado?: string; // uno o varios, separados por coma
+  busqueda?: string;
   fincaId?: string;
   desde?: string; // ISO date string YYYY-MM-DDTHH:mm:ss
   hasta?: string;

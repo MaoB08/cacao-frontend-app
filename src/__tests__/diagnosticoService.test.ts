@@ -87,4 +87,10 @@ describe('diagnosticoService', () => {
     expect(api.get).toHaveBeenCalledWith('/diagnosticos');
     expect(list).toEqual([]);
   });
+
+  it('obtenerDiagnostico pide solo ese diagnóstico', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: { id: 'd1' } });
+    expect(await diagnosticoService.obtenerDiagnostico('d1')).toEqual({ id: 'd1' });
+    expect(api.get).toHaveBeenCalledWith('/diagnosticos/d1');
+  });
 });

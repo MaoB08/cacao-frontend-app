@@ -16,10 +16,12 @@ export const agricultorVisitaService = {
   listarVisitas: async (
     fincaId?: string,
     page: number = 0,
-    size: number = 20
+    size: number = 20,
+    estado?: string // uno o varios, separados por coma
   ): Promise<PageResponse<VisitaAgricultorResumen>> => {
     const params: Record<string, any> = { page, size };
     if (fincaId) params.fincaId = fincaId;
+    if (estado) params.estado = estado;
     const response = await api.get('/agricultores/visitas', { params });
     return response.data;
   },

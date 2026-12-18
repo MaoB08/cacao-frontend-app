@@ -16,10 +16,17 @@ import { Theme } from '../constants/theme';
 import { AlertTriangleIcon, CalendarIcon, ChevronRightIcon, CloseIcon, MapPinIcon, PencilIcon, PlusIcon, SearchIcon } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 
+import { PieListaPaginada } from '../components/PieListaPaginada';
+import { useListaPaginada } from '../hooks/useListaPaginada';
 import { TextoConIcono } from '../components/TextoConIcono';
 import { estiloEstadoVisita } from '../utils/estadoVisita';
 
 type TabTipo = 'PROGRAMADAS' | 'HISTORIAL';
+
+const ESTADOS_POR_TAB: Record<TabTipo, string> = {
+  PROGRAMADAS: 'PROGRAMADA,EN_CURSO,REPROGRAMADA',
+  HISTORIAL: 'COMPLETADA,CANCELADA',
+};
 
 
 const formatFechaHora = (fechaIso: string) => {
@@ -53,95 +60,26 @@ export const VisitasScreen = ({ navigation, route }: any) => {
       setActiveTab(route.params.tab);
     }
   }, [route?.params?.tab]);
-  const [visitas, setVisitas] = useState<VisitaResumen[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [busqueda, setBusqueda] = useState('');
 
-  // Paginación
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  const cargarVisitas = useCallback(
-    async (resetPage: boolean = true) => {
-      try {
-        setError(null);
-        const currentPage = resetPage ? 0 : page;
-        if (resetPage) {
-          setLoading(true);
-        } else {
-          setLoadingMore(true);
-        }
-
-        const res = await visitaService.listarVisitas({
-          page: currentPage,
-          size: 20,
-        });
-
-        const newItems = res.content || [];
-        if (resetPage) {
-          setVisitas(newItems);
-          setPage(0);
-        } else {
-          setVisitas((prev) => [...prev, ...newItems]);
-        }
-
-        setHasMore(!res.last && newItems.length > 0);
-      } catch (e: any) {
-        setError(e?.mensaje || e?.message || 'Error al cargar las visitas técnicas');
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-        setLoadingMore(false);
-      }
-    },
-    [page]
-  );
-
+  // Se busca en el servidor: esperar a que se deje de escribir
   useEffect(() => {
-    cargarVisitas(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- carga inicial única; cargarVisitas cambia con `page` y re-ejecutarlo reiniciaría la lista al paginar.
-  }, []);
+    const timer = setTimeout(() => setBusqueda(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    cargarVisitas(true);
-  }, [cargarVisitas]);
-
-  const handleCargarMas = () => {
-    if (!loading && !loadingMore && hasMore) {
-      setPage((prev) => prev + 1);
-      cargarVisitas(false);
-    }
-  };
-
-  // Filtrado según pestaña y término de búsqueda
-  const visitasFiltradas = visitas.filter((v) => {
-    const esProgramada =
-      v.estado === 'PROGRAMADA' || v.estado === 'EN_CURSO' || v.estado === 'REPROGRAMADA';
-    const esHistorial = v.estado === 'COMPLETADA' || v.estado === 'CANCELADA';
-
-    const coincideTab = activeTab === 'PROGRAMADAS' ? esProgramada : esHistorial;
-    if (!coincideTab) return false;
-
-    if (searchQuery.trim().length > 0) {
-      const q = searchQuery.toLowerCase();
-      const finca = v.fincaNombre?.toLowerCase() || '';
-      const productor = v.agricultorNombre?.toLowerCase() || '';
-      const municipio = v.fincaMunicipio?.toLowerCase() || '';
-      const motivo = v.motivo?.toLowerCase() || '';
-      return (
-        finca.includes(q) ||
-        productor.includes(q) ||
-        municipio.includes(q) ||
-        motivo.includes(q)
-      );
-    }
-
-    return true;
-  });
+  const pedirPagina = useCallback(
+    (page: number) =>
+      visitaService.listarVisitas({
+        estado: ESTADOS_POR_TAB[activeTab],
+        busqueda: busqueda || undefined,
+        page,
+        size: 20,
+      }),
+    [activeTab, busqueda],
+  );
+  const lista = useListaPaginada(pedirPagina);
 
   const renderItem = ({ item }: { item: VisitaResumen }) => {
     const badge = estiloEstadoVisita(item.estado);
@@ -390,7 +328,7 @@ export const VisitasScreen = ({ navigation, route }: any) => {
       </View>
 
       {/* Contenido / Listado */}
-      {loading ? (
+      {lista.cargando ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={colores.primary} />
           <Text
@@ -402,42 +340,36 @@ export const VisitasScreen = ({ navigation, route }: any) => {
             Cargando visitas técnicas...
           </Text>
         </View>
-      ) : error ? (
+      ) : lista.error ? (
         <View style={styles.centerContainer}>
           <AlertTriangleIcon color={colores.error} size={44} />
           <Text style={[styles.errorText, { fontSize: getScaledFont(15), color: colores.error }]}>
-            {error}
+            {lista.error}
           </Text>
           <TouchableOpacity accessibilityRole="button"
             style={[styles.retryBtn, { backgroundColor: colores.primary }]}
-            onPress={() => cargarVisitas(true)}
+            onPress={lista.reintentar}
           >
             <Text style={{ color: '#ffffff', fontWeight: '700' }}>Reintentar</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <FlatList
-          data={visitasFiltradas}
+          data={lista.items}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
+              refreshing={lista.refrescando}
+              onRefresh={lista.refrescar}
               tintColor={colores.primary}
             />
           }
-          onEndReached={handleCargarMas}
+          onEndReached={lista.cargarMas}
           onEndReachedThreshold={0.4}
           ListFooterComponent={
-            loadingMore ? (
-              <ActivityIndicator
-                size="small"
-                color={colores.primary}
-                style={{ paddingVertical: 16 }}
-              />
-            ) : null
+            <PieListaPaginada cargando={lista.cargandoMas} error={lista.errorMas} onReintentar={lista.reintentarMas} />
           }
           ListEmptyComponent={
             <View

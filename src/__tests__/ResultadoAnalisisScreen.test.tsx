@@ -8,7 +8,10 @@ jest.mock('../store/useDiagnosticoStore', () => ({
   useDiagnosticoStore: (selector: any) =>
     selector({ currentDiagnosis: null, currentImageUri: null, guardarEnHistorial: mockGuardar }),
 }));
-jest.mock('../services/diagnosticoService', () => ({ diagnosticoService: { obtenerHistorial: jest.fn() } }));
+const mockObtener = jest.fn();
+jest.mock('../services/diagnosticoService', () => ({
+  diagnosticoService: { obtenerDiagnostico: (id: string) => mockObtener(id) },
+}));
 jest.mock('../components/ImagenProtegida', () => ({ ImagenProtegida: () => null }));
 jest.mock('../contexts/AccesibilidadContext', () => ({
   useAccesibilidad: () => ({ colores: {}, escalaTexto: 1, botonesGrandes: false }),
@@ -61,4 +64,16 @@ test('si falla, avisa que no se guardó y permite reintentar', async () => {
   await findByText('Guardado en Historial');
   expect(mockGuardar).toHaveBeenCalledTimes(2);
   alerta.mockRestore();
+});
+
+test('desde Casa completa el resumen pidiendo solo ese diagnóstico', async () => {
+  mockObtener.mockResolvedValue({
+    ...diagnostico,
+    createdAt: '2026-12-17T20:38:20',
+    recomendaciones: [{ titulo: 'Retirar mazorcas', descripcion: 'Enterrarlas lejos', tipo: 'cultural' }],
+  });
+  const { findByText } = await pantalla({ codigoClase: undefined });
+  await findByText('Retirar mazorcas');
+  expect(mockObtener).toHaveBeenCalledTimes(1);
+  expect(mockObtener).toHaveBeenCalledWith('d1');
 });

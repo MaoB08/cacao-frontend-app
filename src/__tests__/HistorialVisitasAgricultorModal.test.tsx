@@ -61,7 +61,12 @@ describe('HistorialVisitasAgricultorModal', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (agricultorVisitaService.listarVisitas as jest.Mock).mockResolvedValue(mockVisitas);
+    (agricultorVisitaService.listarVisitas as jest.Mock).mockImplementation(
+      async (_finca, _pagina, _tamano, estado?: string) => ({
+        ...mockVisitas,
+        content: mockVisitas.content.filter((v) => !estado || estado.split(',').includes(v.estado)),
+      }),
+    );
   });
 
   it('renders correctly and displays list of visits with recommendations', async () => {

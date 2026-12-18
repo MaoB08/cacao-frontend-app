@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -24,6 +24,8 @@ import {
 import { agricultorVisitaService } from '../services/agricultorVisitaService';
 import { VisitaAgricultorResumen } from '../types/visita';
 
+import { PieListaPaginada } from './PieListaPaginada';
+import { useListaPaginada } from '../hooks/useListaPaginada';
 import { estiloEstadoVisita } from '../utils/estadoVisita';
 
 interface HistorialVisitasAgricultorModalProps {
@@ -34,55 +36,27 @@ interface HistorialVisitasAgricultorModalProps {
 
 type FiltroTab = 'TODAS' | 'PROXIMAS' | 'COMPLETADAS';
 
+const ESTADOS_POR_FILTRO: Record<FiltroTab, string | undefined> = {
+  TODAS: undefined,
+  PROXIMAS: 'PROGRAMADA,EN_CURSO',
+  COMPLETADAS: 'COMPLETADA',
+};
+
 export const HistorialVisitasAgricultorModal = ({
   visible,
   onClose,
   fincaId,
 }: HistorialVisitasAgricultorModalProps) => {
   const { colores, escalaTexto, botonesGrandes } = useAccesibilidad();
-  const [visitas, setVisitas] = useState<VisitaAgricultorResumen[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [filtro, setFiltro] = useState<FiltroTab>('TODAS');
-  const [error, setError] = useState<string | null>(null);
 
   const getScaledFont = (size: number) => size * escalaTexto;
 
-  const fetchVisitas = useCallback(async () => {
-    try {
-      setError(null);
-      const res = await agricultorVisitaService.listarVisitas(fincaId, 0, 50);
-      setVisitas(res.content || []);
-    } catch (e: any) {
-      setError(e.mensaje || 'No se pudieron cargar las visitas técnicas');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [fincaId]);
-
-  useEffect(() => {
-    if (visible) {
-      setLoading(true);
-      fetchVisitas();
-    }
-  }, [visible, fetchVisitas]);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    fetchVisitas();
-  };
-
-  const visitasFiltradas = visitas.filter((v) => {
-    if (filtro === 'PROXIMAS') {
-      return v.estado === 'PROGRAMADA' || v.estado === 'EN_CURSO';
-    }
-    if (filtro === 'COMPLETADAS') {
-      return v.estado === 'COMPLETADA';
-    }
-    return true;
-  });
-
+  const pedirPagina = useCallback(
+    (page: number) => agricultorVisitaService.listarVisitas(fincaId, page, 20, ESTADOS_POR_FILTRO[filtro]),
+    [fincaId, filtro],
+  );
+  const lista = useListaPaginada(pedirPagina, visible);
 
   const renderItem = ({ item }: { item: VisitaAgricultorResumen }) => {
     const badge = estiloEstadoVisita(item.estado);
@@ -278,27 +252,27 @@ export const HistorialVisitasAgricultorModal = ({
         </View>
 
         {/* Contenido principal */}
-        {loading ? (
+        {lista.cargando ? (
           <View style={styles.centerContainer}>
             <ActivityIndicator size="large" color={colores.primary} />
             <Text style={[styles.loadingText, { color: colores.onSurfaceVariant, fontSize: getScaledFont(14) }]}>
               Cargando visitas técnicas...
             </Text>
           </View>
-        ) : error ? (
+        ) : lista.error ? (
           <View style={styles.centerContainer}>
             <AlertTriangleIcon color={colores.error} size={40} />
             <Text style={[styles.errorText, { color: colores.error, fontSize: getScaledFont(15) }]}>
-              {error}
+              {lista.error}
             </Text>
             <TouchableOpacity accessibilityRole="button"
               style={[styles.retryBtn, { backgroundColor: colores.primary }]}
-              onPress={fetchVisitas}
+              onPress={lista.reintentar}
             >
               <Text style={[styles.retryBtnText, { fontSize: getScaledFont(14) }]}>Reintentar</Text>
             </TouchableOpacity>
           </View>
-        ) : visitasFiltradas.length === 0 ? (
+        ) : lista.items.length === 0 ? (
           <View style={styles.centerContainer}>
             <CalendarIcon color={colores.outline} size={48} />
             <Text style={[styles.emptyTitle, { color: colores.onSurface, fontSize: getScaledFont(17) }]}>
@@ -314,12 +288,17 @@ export const HistorialVisitasAgricultorModal = ({
           </View>
         ) : (
           <FlatList
-            data={visitasFiltradas}
+            data={lista.items}
+            onEndReached={lista.cargarMas}
+            onEndReachedThreshold={0.4}
+            ListFooterComponent={
+              <PieListaPaginada cargando={lista.cargandoMas} error={lista.errorMas} onReintentar={lista.reintentarMas} />
+            }
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
             contentContainerStyle={styles.listContent}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colores.primary} />
+              <RefreshControl refreshing={lista.refrescando} onRefresh={lista.refrescar} tintColor={colores.primary} />
             }
           />
         )}
