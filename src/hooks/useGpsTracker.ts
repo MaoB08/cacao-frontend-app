@@ -3,8 +3,7 @@ import * as Location from 'expo-location';
 import {
   CoordenadaGPS,
   GpsTrackerState,
-  EstadoGPS,
-} from '../types/geo';
+  } from '../types/geo';
 import {
   filtrarCoordenadaGPS,
   calcularDistanciaTotal,

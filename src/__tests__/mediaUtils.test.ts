@@ -2,7 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
-import { resolveMediaUrl, getServerBaseUrl, getAuthorizedImageSource } from '../utils/mediaUtils';
+import { resolveMediaUrl, getAuthorizedImageSource } from '../utils/mediaUtils';
 import { api } from '../services/api';
 
 describe('mediaUtils', () => {

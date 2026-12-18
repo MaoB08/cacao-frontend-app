@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useAccesibilidad } from '../../contexts/AccesibilidadContext';
+
+import { ImageIcon, LayersIcon, MapIcon } from '../Icons';
 
 export type MapType = 'standard' | 'satellite' | 'hybrid';
 
@@ -9,10 +11,10 @@ interface MapTypeSelectorProps {
   onChangeType: (type: MapType) => void;
 }
 
-const MAP_TYPES: { key: MapType; label: string; icon: string }[] = [
-  { key: 'standard', label: 'Mapa', icon: '🗺️' },
-  { key: 'satellite', label: 'Satélite', icon: '🛰️' },
-  { key: 'hybrid', label: 'Híbrido', icon: '🌍' },
+const MAP_TYPES: { key: MapType; label: string; Icono: React.ComponentType<{ color?: string; size?: number }> }[] = [
+  { key: 'standard', label: 'Mapa', Icono: MapIcon },
+  { key: 'satellite', label: 'Satélite', Icono: ImageIcon },
+  { key: 'hybrid', label: 'Híbrido', Icono: LayersIcon },
 ];
 
 /**
@@ -28,6 +30,12 @@ export const MapTypeSelector: React.FC<MapTypeSelectorProps> = ({
 
   return (
     <View style={styles.container}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tipo de mapa" accessibilityState={{ expanded }}
+        style={[styles.fab, { backgroundColor: colores.surfaceContainerLowest }]}
+        onPress={() => setExpanded(!expanded)}
+      >
+        <LayersIcon color={colores.primary} size={22} />
+      </TouchableOpacity>
       {expanded && (
         <View style={[styles.menu, { backgroundColor: colores.surfaceContainerLowest }]}>
           {MAP_TYPES.map((item) => (
@@ -45,7 +53,7 @@ export const MapTypeSelector: React.FC<MapTypeSelectorProps> = ({
                 setExpanded(false);
               }}
             >
-              <Text style={{ fontSize: 16 }}>{item.icon}</Text>
+              <item.Icono color={currentType === item.key ? colores.primary : colores.onSurfaceVariant} size={18} />
               <Text
                 style={[
                   styles.menuLabel,
@@ -61,14 +69,6 @@ export const MapTypeSelector: React.FC<MapTypeSelectorProps> = ({
           ))}
         </View>
       )}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tipo de mapa" accessibilityState={{ expanded }}
-        style={[styles.fab, { backgroundColor: colores.surfaceContainerLowest }]}
-        onPress={() => setExpanded(!expanded)}
-      >
-        <Text style={{ fontSize: 20 }}>
-          {MAP_TYPES.find((t) => t.key === currentType)?.icon || '🗺️'}
-        </Text>
-      </TouchableOpacity>
     </View>
   );
 };
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   },
   menu: {
     borderRadius: 14,
-    marginBottom: 8,
+    marginTop: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,

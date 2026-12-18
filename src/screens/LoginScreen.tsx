@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
-  Switch,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
@@ -20,7 +19,6 @@ import { api } from '../services/api';
 import { Theme } from '../constants/theme';
 import { biometricService } from '../services/biometricService';
 import { 
-  CacaoIcon, 
   UserIcon, 
   LockIcon, 
   EyeIcon, 
@@ -52,7 +50,6 @@ export const LoginScreen = ({ navigation }: any) => {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isBiometricAvailable, setIsBiometricAvailable] = useState(false);
-  const [isBiometricConfigured, setIsBiometricConfigured] = useState(false);
   const setSession = useAuthStore((state) => state.setSession);
 
   const { control, handleSubmit, setValue, formState: { errors } } = useForm<LoginForm>({
@@ -73,7 +70,6 @@ export const LoginScreen = ({ navigation }: any) => {
       const configured = await biometricService.isBiometricsEnabled();
       if (cancelled) return;
       setIsBiometricAvailable(available);
-      setIsBiometricConfigured(configured);
 
       // Prefill email if there's a saved email from biometrics configuration
       const savedEmail = await biometricService.getSavedEmail();
@@ -117,7 +113,6 @@ export const LoginScreen = ({ navigation }: any) => {
       } else if (error.error === 'credenciales_invalidas') {
         setErrorMessage('Credenciales biométricas inválidas. Por favor inicia sesión con tu contraseña.');
         await biometricService.disableBiometrics();
-        setIsBiometricConfigured(false);
       } else {
         setErrorMessage(error.mensaje || 'Error al iniciar sesión con huella. Intente más tarde.');
       }
@@ -168,7 +163,6 @@ export const LoginScreen = ({ navigation }: any) => {
         // El dispositivo no debe conservar una sesión biométrica de otra cuenta
         // si el usuario elige no activar la biometría para esta nueva cuenta.
         await biometricService.disableBiometrics();
-        setIsBiometricConfigured(false);
       }
 
       if (canUseBiometrics && (!isAlreadyEnabled || savedEmail !== data.identifier)) {

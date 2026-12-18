@@ -7,12 +7,11 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Platform,
-} from 'react-native';
+  } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../store/useAuthStore';
 import { agronomoService } from '../services/agronomoService';
-import { AgronomoDashboardData, ProximaVisitaInfo, EstadoVisita } from '../types/visita';
+import { AgronomoDashboardData } from '../types/visita';
 import { Theme } from '../constants/theme';
 import {
   CalendarIcon,
@@ -22,27 +21,13 @@ import {
   CheckIcon,
   ActivityIcon,
   ChevronRightIcon,
-  MapPinIcon,
-} from '../components/Icons';
+  MapPinIcon, LeafIcon, PencilIcon } from '../components/Icons';
 import { useShallow } from 'zustand/react/shallow';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 
-const getEstadoBadgeStyle = (estado: EstadoVisita) => {
-  switch (estado) {
-    case 'PROGRAMADA':
-      return { bg: '#e0f2fe', text: '#0369a1', label: 'Programada' };
-    case 'EN_CURSO':
-      return { bg: '#fef3c7', text: '#b45309', label: 'En curso' };
-    case 'COMPLETADA':
-      return { bg: '#dcfce7', text: '#15803d', label: 'Completada' };
-    case 'CANCELADA':
-      return { bg: '#fee2e2', text: '#b91c1c', label: 'Cancelada' };
-    case 'REPROGRAMADA':
-      return { bg: '#f3e8ff', text: '#7e22ce', label: 'Reprogramada' };
-    default:
-      return { bg: '#f3f4f6', text: '#4b5563', label: estado };
-  }
-};
+import { TextoConIcono } from '../components/TextoConIcono';
+
+import { estiloEstadoVisita } from '../utils/estadoVisita';
 
 const formatFechaHora = (fechaIso: string) => {
   try {
@@ -96,12 +81,13 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
   const getScaledFont = (size: number) => size * escalaTexto;
 
   const handleIrAProgramar = () => {
-    navigation.navigate('Visitas', { screen: 'ProgramarVisita' });
+    navigation.navigate('Visitas', { screen: 'ProgramarVisita', initial: false });
   };
 
   const handleVerDetalleVisita = (visitaId: string) => {
     navigation.navigate('Visitas', {
       screen: 'DetalleVisita',
+      initial: false,
       params: { visitaId },
     });
   };
@@ -202,14 +188,14 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
             >
               {nombreAgronomo}
             </Text>
-            <Text
+            <TextoConIcono Icono={LeafIcon}
               style={[
                 styles.fincasCount,
                 { fontSize: getScaledFont(14), color: colores.onSurfaceVariant },
               ]}
             >
-              🌱 {fincasAsignadas} {fincasAsignadas === 1 ? 'finca asignada' : 'fincas asignadas'}
-            </Text>
+              {fincasAsignadas} {fincasAsignadas === 1 ? 'finca asignada' : 'fincas asignadas'}
+            </TextoConIcono>
           </View>
         </View>
 
@@ -247,10 +233,10 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
             accessibilityRole="button"
             accessibilityLabel={`Ver ${contadores.programadas} visitas programadas`}
           >
-            <View style={[styles.kpiIconWrapper, { backgroundColor: '#e0f2fe' }]}>
+            <View style={[styles.kpiIconWrapper, { backgroundColor: Theme.estados.info.fondo }]}>
               <CalendarIcon color="#0284c7" size={20} />
             </View>
-            <Text style={[styles.kpiValue, { fontSize: getScaledFont(22), color: '#0369a1' }]}>
+            <Text style={[styles.kpiValue, { fontSize: getScaledFont(22), color: Theme.estados.info.texto }]}>
               {contadores.programadas}
             </Text>
             <Text style={[styles.kpiLabel, { fontSize: getScaledFont(12) }]}>Programadas</Text>
@@ -266,10 +252,10 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
             accessibilityRole="button"
             accessibilityLabel={`Ver ${contadores.enCurso} visitas en curso`}
           >
-            <View style={[styles.kpiIconWrapper, { backgroundColor: '#fef3c7' }]}>
+            <View style={[styles.kpiIconWrapper, { backgroundColor: Theme.estados.aviso.fondo }]}>
               <ActivityIcon color="#d97706" size={20} />
             </View>
-            <Text style={[styles.kpiValue, { fontSize: getScaledFont(22), color: '#b45309' }]}>
+            <Text style={[styles.kpiValue, { fontSize: getScaledFont(22), color: Theme.estados.aviso.texto }]}>
               {contadores.enCurso}
             </Text>
             <Text style={[styles.kpiLabel, { fontSize: getScaledFont(12) }]}>En curso</Text>
@@ -285,10 +271,10 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
             accessibilityRole="button"
             accessibilityLabel={`Ver ${contadores.completadasMes} visitas realizadas este mes`}
           >
-            <View style={[styles.kpiIconWrapper, { backgroundColor: '#dcfce7' }]}>
+            <View style={[styles.kpiIconWrapper, { backgroundColor: Theme.estados.exito.fondo }]}>
               <CheckIcon color="#16a34a" size={20} />
             </View>
-            <Text style={[styles.kpiValue, { fontSize: getScaledFont(22), color: '#15803d' }]}>
+            <Text style={[styles.kpiValue, { fontSize: getScaledFont(22), color: Theme.estados.exito.texto }]}>
               {contadores.completadasMes}
             </Text>
             <Text style={[styles.kpiLabel, { fontSize: getScaledFont(12) }]}>Realizadas este mes</Text>
@@ -388,8 +374,8 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
         ) : (
           proximas.map((item) => {
             const badge = item.atrasada
-              ? { bg: '#ffdad6', text: '#ba1a1a', label: 'Atrasada' }
-              : getEstadoBadgeStyle(item.estado);
+              ? { bg: colores.errorContainer, text: colores.error, label: 'Atrasada' }
+              : estiloEstadoVisita(item.estado);
             const { fecha, hora } = formatFechaHora(item.fechaProgramada);
 
             return (
@@ -455,15 +441,15 @@ export const DashboardAgronomoScreen = ({ navigation }: any) => {
                 </View>
 
                 {item.motivo ? (
-                  <Text
+                  <TextoConIcono Icono={PencilIcon}
                     style={[
                       styles.motivoText,
                       { fontSize: getScaledFont(13), color: colores.onSurfaceVariant },
                     ]}
                     numberOfLines={2}
                   >
-                    📝 {item.motivo}
-                  </Text>
+                    {item.motivo}
+                  </TextoConIcono>
                 ) : null}
 
                 <View style={styles.cardFooter}>
@@ -491,7 +477,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scroll: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Theme.spacing.marginMobile,
     paddingTop: 12,
     paddingBottom: 28,
   },
@@ -547,7 +533,7 @@ const styles = StyleSheet.create({
     borderRadius: Theme.roundness.md,
     paddingHorizontal: 20,
     marginBottom: 20,
-    shadowColor: '#154212',
+    shadowColor: Theme.colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,

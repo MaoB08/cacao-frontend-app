@@ -10,8 +10,10 @@ import {
 } from 'react-native';
 import { LoteDetalle, getColorEnfermedad } from '../../types/geo';
 import { formatearArea } from '../../utils/geoUtils';
-import { Theme } from '../../constants/theme';
 import { useAccesibilidad } from '../../contexts/AccesibilidadContext';
+
+import { ActivityIcon, ClipboardIcon, CloseIcon, GridIcon, LeafIcon, ScanIcon, SearchIcon } from '../../components/Icons';
+import { TextoConIcono } from '../../components/TextoConIcono';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SHEET_HEIGHT = SCREEN_HEIGHT * 0.45;
@@ -82,7 +84,7 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
             </Text>
           </View>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={8} onPress={onClose} style={styles.closeButton}>
-            <Text style={[styles.closeText, { color: colores.outline }]}>✕</Text>
+            <CloseIcon color={colores.outline} size={20} />
           </TouchableOpacity>
         </View>
 
@@ -91,21 +93,21 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
           <MetricCard
             label="Área"
             value={formatearArea(lote.areaHectareas)}
-            icon="📐"
+            Icono={GridIcon}
             colores={colores}
             escalaTexto={escalaTexto}
           />
           <MetricCard
             label="Inspecciones"
             value={String(lote.totalInspecciones)}
-            icon="🔍"
+            Icono={SearchIcon}
             colores={colores}
             escalaTexto={escalaTexto}
           />
           <MetricCard
             label="Detecciones"
             value={String(lote.totalDetecciones)}
-            icon="🦠"
+            Icono={ActivityIcon}
             colores={colores}
             escalaTexto={escalaTexto}
           />
@@ -157,7 +159,7 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
         {/* Estado vacío de enfermedades */}
         {resumenEntries.length === 0 && (
           <View style={styles.emptyState}>
-            <Text style={{ fontSize: 28 }}>🌿</Text>
+            <LeafIcon color={colores.primary} size={28} />
             <Text style={[styles.emptyText, { color: colores.onSurfaceVariant, fontSize: 13 * escalaTexto }]}>
               Sin enfermedades detectadas
             </Text>
@@ -170,17 +172,17 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
             style={[styles.actionButton, styles.secondaryButton, { borderColor: colores.primary }]}
             onPress={() => onVerHistorial(lote.id)}
           >
-            <Text style={[styles.secondaryButtonText, { color: colores.primary, fontSize: 14 * escalaTexto }]}>
-              📋 Ver historial
-            </Text>
+            <TextoConIcono Icono={ClipboardIcon} style={[styles.secondaryButtonText, { color: colores.primary, fontSize: 14 * escalaTexto }]}>
+              Ver historial
+            </TextoConIcono>
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Iniciar inspección"
             style={[styles.actionButton, styles.primaryButton, { backgroundColor: colores.primary }]}
             onPress={() => onIniciarInspeccion(lote.id)}
           >
-            <Text style={[styles.primaryButtonText, { fontSize: 14 * escalaTexto }]}>
-              🔬 Iniciar inspección
-            </Text>
+            <TextoConIcono Icono={ScanIcon} style={[styles.primaryButtonText, { fontSize: 14 * escalaTexto }]}>
+              Iniciar inspección
+            </TextoConIcono>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -193,14 +195,14 @@ export const LoteBottomSheet: React.FC<LoteBottomSheetProps> = ({
 interface MetricCardProps {
   label: string;
   value: string;
-  icon: string;
+  Icono: React.ComponentType<{ color?: string; size?: number }>;
   colores: any;
   escalaTexto: number;
 }
 
-const MetricCard: React.FC<MetricCardProps> = ({ label, value, icon, colores, escalaTexto }) => (
+const MetricCard: React.FC<MetricCardProps> = ({ label, value, Icono, colores, escalaTexto }) => (
   <View style={[styles.metricCard, { backgroundColor: colores.surfaceContainer }]}>
-    <Text style={{ fontSize: 18 }}>{icon}</Text>
+    <Icono color={colores.primary} size={20} />
     <Text style={[styles.metricValue, { color: colores.onSurface, fontSize: 16 * escalaTexto }]}>
       {value}
     </Text>
@@ -264,10 +266,6 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     padding: 8,
-  },
-  closeText: {
-    fontSize: 18,
-    fontWeight: '600',
   },
   metricsRow: {
     flexDirection: 'row',

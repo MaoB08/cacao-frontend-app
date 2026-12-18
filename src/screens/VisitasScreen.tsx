@@ -11,37 +11,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { visitaService } from '../services/visitaService';
-import { VisitaResumen, EstadoVisita } from '../types/visita';
+import { VisitaResumen } from '../types/visita';
 import { Theme } from '../constants/theme';
-import {
-  CalendarIcon,
-  ClockIcon,
-  PlusIcon,
-  SearchIcon,
-  MapPinIcon,
-  ChevronRightIcon,
-  AlertTriangleIcon,
-} from '../components/Icons';
+import { AlertTriangleIcon, CalendarIcon, ChevronRightIcon, CloseIcon, MapPinIcon, PencilIcon, PlusIcon, SearchIcon } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
+
+import { TextoConIcono } from '../components/TextoConIcono';
+import { estiloEstadoVisita } from '../utils/estadoVisita';
 
 type TabTipo = 'PROGRAMADAS' | 'HISTORIAL';
 
-const getEstadoBadgeStyle = (estado: EstadoVisita) => {
-  switch (estado) {
-    case 'PROGRAMADA':
-      return { bg: '#e0f2fe', text: '#0369a1', label: 'Programada' };
-    case 'EN_CURSO':
-      return { bg: '#fef3c7', text: '#b45309', label: 'En curso' };
-    case 'COMPLETADA':
-      return { bg: '#dcfce7', text: '#15803d', label: 'Completada' };
-    case 'CANCELADA':
-      return { bg: '#fee2e2', text: '#b91c1c', label: 'Cancelada' };
-    case 'REPROGRAMADA':
-      return { bg: '#f3e8ff', text: '#7e22ce', label: 'Reprogramada' };
-    default:
-      return { bg: '#f3f4f6', text: '#4b5563', label: estado };
-  }
-};
 
 const formatFechaHora = (fechaIso: string) => {
   try {
@@ -165,7 +144,7 @@ export const VisitasScreen = ({ navigation, route }: any) => {
   });
 
   const renderItem = ({ item }: { item: VisitaResumen }) => {
-    const badge = getEstadoBadgeStyle(item.estado);
+    const badge = estiloEstadoVisita(item.estado);
     const { fecha, hora } = formatFechaHora(item.fechaProgramada);
 
     return (
@@ -233,27 +212,27 @@ export const VisitasScreen = ({ navigation, route }: any) => {
         </View>
 
         {item.loteNombre && (
-          <Text
+          <TextoConIcono Icono={MapPinIcon}
             style={[
               styles.loteText,
               { fontSize: getScaledFont(12), color: colores.primary },
             ]}
           >
-            📍 Lote: {item.loteNombre}
+            Lote: {item.loteNombre}
             {item.loteVariedadCacao ? ` (${item.loteVariedadCacao})` : ''}
-          </Text>
+          </TextoConIcono>
         )}
 
         {item.motivo ? (
-          <Text
+          <TextoConIcono Icono={PencilIcon}
             style={[
               styles.motivoText,
               { fontSize: getScaledFont(13), color: colores.onSurfaceVariant },
             ]}
             numberOfLines={2}
           >
-            📝 {item.motivo}
-          </Text>
+            {item.motivo}
+          </TextoConIcono>
         ) : null}
 
         <View style={styles.cardFooter}>
@@ -405,7 +384,7 @@ export const VisitasScreen = ({ navigation, route }: any) => {
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Borrar búsqueda" hitSlop={8} onPress={() => setSearchQuery('')}>
-            <Text style={{ fontSize: 16, color: colores.outline, paddingHorizontal: 6 }}>✕</Text>
+            <CloseIcon color={colores.outline} size={20} />
           </TouchableOpacity>
         )}
       </View>
@@ -523,7 +502,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: Theme.spacing.marginMobile,
     paddingTop: 10,
     paddingBottom: 14,
   },
@@ -540,7 +519,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: Theme.roundness.full,
     gap: 6,
-    shadowColor: '#154212',
+    shadowColor: Theme.colors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -552,7 +531,7 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    marginHorizontal: 20,
+    marginHorizontal: Theme.spacing.marginMobile,
     borderRadius: Theme.roundness.md,
     padding: 4,
     borderWidth: 1,
@@ -575,7 +554,7 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 20,
+    marginHorizontal: Theme.spacing.marginMobile,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: Theme.roundness.md,
@@ -587,7 +566,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Theme.spacing.marginMobile,
     paddingBottom: 30,
   },
   centerContainer: {

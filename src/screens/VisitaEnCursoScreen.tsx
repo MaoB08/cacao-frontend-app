@@ -21,27 +21,15 @@ import {
   FinalizarVisitaRequest,
   BorradorVisita,
 } from '../types/visita';
-import { Theme } from '../constants/theme';
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  ClockIcon,
-  MapPinIcon,
-  UserIcon,
-  PhoneIcon,
-  CameraIcon,
-  ImageIcon,
-  SparklesIcon,
-  AlertTriangleIcon,
-  ActivityIcon,
-  CloseIcon,
-  PlusIcon,
-  WhatsAppIcon,
-} from '../components/Icons';
+import { AlertTriangleIcon, ChevronLeftIcon, CameraIcon, CheckIcon, ClipboardIcon, ClockIcon, ImageIcon, LeafIcon, PencilIcon, PhoneIcon, SearchIcon, SparklesIcon, UserIcon, WhatsAppIcon } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { useAuthStore } from '../store/useAuthStore';
 import { abrirWhatsApp, llamarTelefono } from '../utils/whatsapp';
 import { getAuthorizedImageSource } from '../utils/mediaUtils';
+
+import { TextoConIcono } from '../components/TextoConIcono';
+import { Theme } from '../constants/theme';
+import { duracionLegible } from '../utils/fechaRelativa';
 
 export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
   const { colores, escalaTexto, botonesGrandes } = useAccesibilidad();
@@ -324,7 +312,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
           )
         );
       }
-    } catch (err: any) {
+    } catch {
       Alert.alert('Error', 'No fue posible completar la solicitud de análisis.');
     } finally {
       setAnalizandoImgId(null);
@@ -351,7 +339,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
 
       Alert.alert(
         '¡Visita Finalizada con Éxito!',
-        `La atención técnica en "${finalizada.fincaNombre}" ha sido completada.\nDuración total: ${finalizada.duracionRealMin ?? minutosTranscurridos} minutos.`,
+        `La atención técnica en "${finalizada.fincaNombre}" ha sido completada.\nDuración total: ${duracionLegible(finalizada.duracionRealMin ?? minutosTranscurridos)}.`,
         [
           {
             text: 'Ver Detalle del Informe',
@@ -422,11 +410,11 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
               ]
             );
           }}
-          style={styles.backButton}
+          style={[styles.backButton, { backgroundColor: colores.surfaceContainer }]}
           accessibilityRole="button"
           accessibilityLabel="Regresar al detalle"
         >
-          <ArrowLeftIcon color={colores.primary} size={22} />
+          <ChevronLeftIcon color={colores.primary} size={24} />
         </TouchableOpacity>
 
         <View style={{ flex: 1, alignItems: 'center' }}>
@@ -436,14 +424,14 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
           <View style={styles.timerChip}>
             <ClockIcon color="#15803d" size={13} />
             <Text style={[styles.timerText, { fontSize: getScaledFont(12) }]}>
-              {minutosTranscurridos} min en campo
+              {duracionLegible(minutosTranscurridos)} en campo
             </Text>
           </View>
         </View>
 
         <TouchableOpacity
           onPress={handleGuardarBorradorManual}
-          style={styles.saveDraftBtn}
+          style={[styles.saveDraftBtn, { backgroundColor: colores.surfaceContainer }]}
           accessibilityRole="button"
           accessibilityLabel="Guardar borrador"
         >
@@ -494,7 +482,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
               {visita.agricultorNombre}
             </Text>
             {visita.agricultorTelefono && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
                 <TouchableOpacity accessibilityRole="button"
                   style={[styles.producerPhoneBadge, { backgroundColor: '#e7f9ee', borderColor: '#25D366', borderWidth: 1 }]}
                   onPress={() =>
@@ -527,10 +515,10 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
 
           {visita.loteNombre && (
             <View style={styles.loteBadge}>
-              <Text style={[styles.loteBadgeText, { fontSize: getScaledFont(12), color: colores.primary }]}>
-                🌱 Lote: {visita.loteNombre}
+              <TextoConIcono Icono={LeafIcon} style={[styles.loteBadgeText, { fontSize: getScaledFont(12), color: colores.primary }]}>
+                Lote: {visita.loteNombre}
                 {visita.loteVariedadCacao ? ` (${visita.loteVariedadCacao})` : ''}
-              </Text>
+              </TextoConIcono>
             </View>
           )}
 
@@ -552,9 +540,9 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
           ]}
         >
           <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
-              📷 Evidencias de Campo ({imagenes.length})
-            </Text>
+            <TextoConIcono Icono={CameraIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
+              Evidencias de Campo ({imagenes.length})
+            </TextoConIcono>
           </View>
 
           {/* Botones de Captura */}
@@ -600,7 +588,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
               style={[
                 styles.photoActionBtnIa,
                 {
-                  backgroundColor: '#f3e8ff',
+                  backgroundColor: Theme.estados.especial.fondo,
                   borderColor: '#c084fc',
                   minHeight: botonesGrandes ? 54 : 48,
                 },
@@ -615,7 +603,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
               accessibilityLabel="Abrir escáner IA de mazorca"
             >
               <SparklesIcon color="#7e22ce" size={16} />
-              <Text style={[styles.photoActionTextIa, { fontSize: getScaledFont(12), color: '#7e22ce' }]}>
+              <Text style={[styles.photoActionTextIa, { fontSize: getScaledFont(12), color: Theme.estados.especial.texto }]}>
                 Escáner IA
               </Text>
             </TouchableOpacity>
@@ -708,9 +696,9 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             },
           ]}
         >
-          <Text style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
-            🌱 Censo Fitosanitario de Plantas
-          </Text>
+          <TextoConIcono Icono={LeafIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
+            Censo Fitosanitario de Plantas
+          </TextoConIcono>
 
           <View style={styles.censoRow}>
             <View style={styles.censoInputContainer}>
@@ -737,7 +725,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             </View>
 
             <View style={styles.censoInputContainer}>
-              <Text style={[styles.inputLabel, { fontSize: getScaledFont(12), color: '#b91c1c' }]}>
+              <Text style={[styles.inputLabel, { fontSize: getScaledFont(12), color: Theme.estados.peligro.texto }]}>
                 Plantas enfermas
               </Text>
               <TextInput
@@ -747,7 +735,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
                     backgroundColor: colores.surfaceContainer,
                     borderColor: '#fca5a5',
                     fontSize: getScaledFont(16),
-                    color: '#b91c1c',
+                    color: Theme.estados.peligro.texto,
                   },
                 ]}
                 keyboardType="numeric"
@@ -771,7 +759,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
                     styles.incidenciaValue,
                     {
                       fontSize: getScaledFont(14),
-                      color: porcentajeIncidencia > 20 ? '#b91c1c' : '#b45309',
+                      color: porcentajeIncidencia > 20 ? Theme.estados.peligro.texto : Theme.estados.aviso.texto,
                     },
                   ]}
                 >
@@ -792,9 +780,9 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             },
           ]}
         >
-          <Text style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
-            🔍 Observaciones de Campo
-          </Text>
+          <TextoConIcono Icono={SearchIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
+            Observaciones de Campo
+          </TextoConIcono>
           <Text style={[styles.inputHint, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
             Registra el estado del cultivo, malezas, podas, presencia de moniliasis, fitófagos o humedad:
           </Text>
@@ -828,9 +816,9 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             },
           ]}
         >
-          <Text style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
-            📋 Recomendaciones para el Productor
-          </Text>
+          <TextoConIcono Icono={ClipboardIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
+            Recomendaciones para el Productor
+          </TextoConIcono>
           <Text style={[styles.inputHint, { fontSize: getScaledFont(12), color: colores.onSurfaceVariant }]}>
             Indicaciones prácticas que el agricultor debe realizar (manejo agronómico, sanitarias, fertilización):
           </Text>
@@ -864,9 +852,9 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             },
           ]}
         >
-          <Text style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
-            📝 Síntesis o Informe General
-          </Text>
+          <TextoConIcono Icono={PencilIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(15), color: colores.primary }]}>
+            Síntesis o Informe General
+          </TextoConIcono>
           <TextInput
             style={[
               styles.textAreaShort,
@@ -893,7 +881,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             style={[
               styles.finishBtn,
               {
-                backgroundColor: '#15803d',
+                backgroundColor: Theme.estados.exito.texto,
                 minHeight: botonesGrandes ? 56 : 50,
               },
             ]}
@@ -974,7 +962,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
       <Modal visible={modalFinalizarVisible} animationType="fade" transparent>
         <SafeAreaView style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colores.surfaceContainerLowest }]}>
-            <Text style={[styles.modalTitle, { fontSize: getScaledFont(18), color: '#15803d' }]}>
+            <Text style={[styles.modalTitle, { fontSize: getScaledFont(18), color: Theme.estados.exito.texto }]}>
               Finalizar Atención en Campo
             </Text>
             <Text style={[styles.modalSubtitle, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant }]}>
@@ -982,24 +970,24 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
             </Text>
 
             <View style={styles.summaryBox}>
-              <Text style={[styles.summaryItem, { fontSize: getScaledFont(13) }]}>
-                ⏱️ Tiempo en campo: <Text style={{ fontWeight: '700' }}>{minutosTranscurridos} minutos</Text>
-              </Text>
-              <Text style={[styles.summaryItem, { fontSize: getScaledFont(13) }]}>
-                📷 Evidencias adjuntas: <Text style={{ fontWeight: '700' }}>{imagenes.length} fotografías</Text>
-              </Text>
-              <Text style={[styles.summaryItem, { fontSize: getScaledFont(13) }]}>
-                🌱 Plantas evaluadas:{' '}
+              <TextoConIcono Icono={ClockIcon} colorIcono={colores.primary} style={[styles.summaryItem, { fontSize: getScaledFont(13) }]}>
+                Tiempo en campo: <Text style={{ fontWeight: '700' }}>{duracionLegible(minutosTranscurridos)}</Text>
+              </TextoConIcono>
+              <TextoConIcono Icono={CameraIcon} colorIcono={colores.primary} style={[styles.summaryItem, { fontSize: getScaledFont(13) }]}>
+                Evidencias adjuntas: <Text style={{ fontWeight: '700' }}>{imagenes.length} fotografías</Text>
+              </TextoConIcono>
+              <TextoConIcono Icono={LeafIcon} colorIcono={colores.primary} style={[styles.summaryItem, { fontSize: getScaledFont(13) }]}>
+                Plantas evaluadas:{' '}
                 <Text style={{ fontWeight: '700' }}>
                   {plantasRevisadas || '0'} (Enfermas: {plantasEnfermas || '0'})
                 </Text>
-              </Text>
-              <Text style={[styles.summaryItem, { fontSize: getScaledFont(13) }]}>
-                📋 Recomendaciones:{' '}
+              </TextoConIcono>
+              <TextoConIcono Icono={ClipboardIcon} colorIcono={colores.primary} style={[styles.summaryItem, { fontSize: getScaledFont(13) }]}>
+                Recomendaciones:{' '}
                 <Text style={{ fontWeight: '700' }}>
                   {recomendaciones ? 'Completadas' : 'No registradas'}
                 </Text>
-              </Text>
+              </TextoConIcono>
             </View>
 
             <View style={styles.modalBtnRow}>
@@ -1014,7 +1002,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
               </TouchableOpacity>
 
               <TouchableOpacity accessibilityRole="button"
-                style={[styles.modalSubmitBtn, { backgroundColor: '#15803d' }]}
+                style={[styles.modalSubmitBtn, { backgroundColor: Theme.estados.exito.texto }]}
                 onPress={handleConfirmarFinalizar}
                 disabled={finalizando}
               >
@@ -1061,13 +1049,13 @@ const styles = StyleSheet.create({
   topHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: Theme.spacing.marginMobile,
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#e5e7eb',
   },
   backButton: {
-    padding: 8,
+    borderRadius: 24,
     minWidth: 48,
     minHeight: 48,
     alignItems: 'center',
@@ -1079,7 +1067,7 @@ const styles = StyleSheet.create({
   timerChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#dcfce7',
+    backgroundColor: Theme.estados.exito.fondo,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -1087,16 +1075,15 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   timerText: {
-    color: '#15803d',
+    color: Theme.estados.exito.texto,
     fontWeight: '600',
   },
   saveDraftBtn: {
     minHeight: 48,
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 6,
-    backgroundColor: '#f3f4f6',
+    borderRadius: 24,
   },
   saveDraftText: {
     fontWeight: '600',
@@ -1104,7 +1091,7 @@ const styles = StyleSheet.create({
   autosaveBanner: {
     backgroundColor: '#f0fdf4',
     paddingVertical: 3,
-    paddingHorizontal: 16,
+    paddingHorizontal: Theme.spacing.marginMobile,
     alignItems: 'center',
     borderBottomWidth: 1,
     borderBottomColor: '#bbf7d0',
@@ -1114,7 +1101,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   scroll: {
-    padding: 16,
+    paddingHorizontal: Theme.spacing.marginMobile, paddingTop: 16,
     paddingBottom: 40,
   },
   card: {
@@ -1149,7 +1136,7 @@ const styles = StyleSheet.create({
   liveIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fee2e2',
+    backgroundColor: Theme.estados.peligro.fondo,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 8,
@@ -1162,12 +1149,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#ef4444',
   },
   liveText: {
-    color: '#b91c1c',
+    color: Theme.estados.peligro.texto,
     fontSize: 10,
     fontWeight: '700',
   },
   producerRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     marginTop: 4,
     gap: 6,
@@ -1178,15 +1166,14 @@ const styles = StyleSheet.create({
   producerPhoneBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#dcfce7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginLeft: 6,
-    gap: 4,
+    backgroundColor: Theme.estados.exito.fondo,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: 24,
+    gap: 6,
   },
   producerPhone: {
-    color: '#15803d',
+    color: Theme.estados.exito.texto,
     fontWeight: '600',
   },
   loteBadge: {
@@ -1293,7 +1280,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   diagText: {
-    color: '#b91c1c',
+    color: Theme.estados.peligro.texto,
     fontWeight: '600',
   },
   noDispBadge: {
@@ -1311,14 +1298,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f3e8ff',
+    backgroundColor: Theme.estados.especial.fondo,
     paddingVertical: 4,
     borderRadius: 4,
     marginTop: 4,
     gap: 4,
   },
   analizarBtnText: {
-    color: '#7e22ce',
+    color: Theme.estados.especial.texto,
     fontWeight: '700',
   },
   emptyPhotosBox: {
@@ -1358,7 +1345,7 @@ const styles = StyleSheet.create({
   incidenciaBar: {
     marginTop: 10,
     padding: 8,
-    backgroundColor: '#fef3c7',
+    backgroundColor: Theme.estados.aviso.fondo,
     borderRadius: 6,
     flexDirection: 'row',
     alignItems: 'center',

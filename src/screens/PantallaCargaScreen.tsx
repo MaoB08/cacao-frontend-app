@@ -10,8 +10,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { useDiagnosticoStore } from '../store/useDiagnosticoStore';
 import { useAuthStore } from '../store/useAuthStore';
-import { EcoIcon } from '../components/Icons';
 import { CultivIALogo } from '../components/CultivIALogo';
+
+import { Theme } from '../constants/theme';
 
 export const PantallaCargaScreen = ({ route, navigation }: any) => {
   const { imageUri } = route.params || {};
@@ -113,7 +114,7 @@ export const PantallaCargaScreen = ({ route, navigation }: any) => {
             style={[
               styles.halo,
               {
-                backgroundColor: '#bcf0ae',
+                backgroundColor: Theme.estados.saludable.fondo,
                 transform: [{ scale: pulseAnim }],
               },
             ]}
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 8,
-    shadowColor: '#154212',
+    shadowColor: Theme.colors.primary,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.18,
     shadowRadius: 12,

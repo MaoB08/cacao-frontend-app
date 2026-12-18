@@ -1,27 +1,27 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   StyleSheet, Text, View, ScrollView, TouchableOpacity,
-  ActivityIndicator, Image, RefreshControl, Platform, StatusBar,
-} from 'react-native';
+  ActivityIndicator, Image, RefreshControl, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../services/api';
 import { Theme } from '../constants/theme';
 import {
-  CacaoIcon, CameraIcon, AlertTriangleIcon, ActivityIcon,
+  CameraIcon, AlertTriangleIcon, ActivityIcon,
   ThermometerIcon, LeafIcon, CalendarIcon, ChevronRightIcon,
-  UserIcon, MapPinIcon, ClockIcon,
-} from '../components/Icons';
+  UserIcon, MapPinIcon, } from '../components/Icons';
 import { CultivIALogo } from '../components/CultivIALogo';
 import { useShallow } from 'zustand/react/shallow';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { agricultorVisitaService } from '../services/agricultorVisitaService';
-import { VisitasAgricultorDashboard, ProximaVisitaAgricultor } from '../types/visita';
+import { VisitasAgricultorDashboard } from '../types/visita';
 import { HistorialVisitasAgricultorModal } from '../components/HistorialVisitasAgricultorModal';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 import { loteService } from '../services/loteService';
 import { obtenerClimaFinca, ResultadoClima } from '../services/climaService';
 import { LoteMapa } from '../types/geo';
+
+import { estiloEstadoVisita } from '../utils/estadoVisita';
 
 interface DiagnosticoInfo {
   id: string;
@@ -39,10 +39,10 @@ interface DashboardData {
 }
 
 const severityColors: Record<string, { bg: string; text: string }> = {
-  ALTA: { bg: '#ffdad6', text: '#ba1a1a' },
-  MEDIA: { bg: '#ffddb8', text: '#724700' },
-  BAJA: { bg: '#e8f5e9', text: '#2e7d32' },
-  SALUDABLE: { bg: '#bcf0ae', text: '#154212' },
+  ALTA: { bg: Theme.colors.errorContainer, text: Theme.colors.error },
+  MEDIA: { bg: Theme.estados.severidadMedia.fondo, text: Theme.estados.severidadMedia.texto },
+  BAJA: { bg: Theme.estados.severidadBaja.fondo, text: Theme.estados.severidadBaja.texto },
+  SALUDABLE: { bg: Theme.estados.saludable.fondo, text: Theme.estados.saludable.texto },
 };
 
 export const DashboardAgricultorScreen = ({ navigation }: any) => {
@@ -231,12 +231,12 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
               Diagnósticos
             </Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: '#ffddb8' }]}>
+          <View style={[styles.statCard, { backgroundColor: Theme.estados.severidadMedia.fondo }]}>
             <AlertTriangleIcon color="#724700" size={24} />
-            <Text style={[styles.statValue, { fontSize: getScaledFont(28), color: '#724700' }]}>
+            <Text style={[styles.statValue, { fontSize: getScaledFont(28), color: Theme.estados.severidadMedia.texto }]}>
               {d.resumen.alertasActivas}
             </Text>
-            <Text style={[styles.statLabel, { fontSize: getScaledFont(13), color: '#724700' }]}>
+            <Text style={[styles.statLabel, { fontSize: getScaledFont(13), color: Theme.estados.severidadMedia.texto }]}>
               Alertas Activas
             </Text>
           </View>
@@ -300,7 +300,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
             </Text>
           </View>
           <View style={[styles.visitaKpiCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
-            <Text style={[styles.visitaKpiNumber, { color: '#154212', fontSize: getScaledFont(22) }]}>
+            <Text style={[styles.visitaKpiNumber, { color: colores.primary, fontSize: getScaledFont(22) }]}>
               {visitasDashboard?.completadasTotal ?? 0}
             </Text>
             <Text style={[styles.visitaKpiLabel, { color: colores.onSurfaceVariant, fontSize: getScaledFont(12) }]}>
@@ -338,9 +338,9 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
                   accessibilityLabel={`Visita técnica ${prox.atrasada ? 'atrasada, ' : ''}${prox.estado === 'EN_CURSO' ? 'en curso' : 'programada'} para ${fStr}`}
                 >
                   <View style={styles.proximaCardHeader}>
-                    <View style={[styles.estadoPill, { backgroundColor: prox.atrasada ? '#ffdad6' : prox.estado === 'EN_CURSO' ? '#fef3c7' : '#e0f2fe' }]}>
-                      <Text style={[styles.estadoPillText, { color: prox.atrasada ? '#ba1a1a' : prox.estado === 'EN_CURSO' ? '#b45309' : '#0369a1', fontSize: getScaledFont(11) }]}>
-                        {prox.atrasada ? 'Atrasada' : prox.estado === 'EN_CURSO' ? 'En curso' : 'Programada'}
+                    <View style={[styles.estadoPill, { backgroundColor: prox.atrasada ? colores.errorContainer : estiloEstadoVisita(prox.estado).bg }]}>
+                      <Text style={[styles.estadoPillText, { color: prox.atrasada ? colores.error : estiloEstadoVisita(prox.estado).text, fontSize: getScaledFont(11) }]}>
+                        {prox.atrasada ? 'Atrasada' : estiloEstadoVisita(prox.estado).label}
                       </Text>
                     </View>
                     <Text style={[styles.proximaFecha, { color: colores.primary, fontSize: getScaledFont(13) }]}>
@@ -432,6 +432,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
               onPress={() => {
                 navigation.navigate('Cámara', {
                   screen: 'ResultadoAnalisis',
+                  initial: false,
                   params: {
                     diagnostico: {
                       id: diag.id,

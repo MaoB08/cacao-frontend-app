@@ -15,6 +15,10 @@ import { Inspeccion } from '../../types/geo';
 import { inspeccionService } from '../../services/inspeccionService';
 import { useAccesibilidad } from '../../contexts/AccesibilidadContext';
 
+import { EncabezadoPantalla } from '../../components/EncabezadoPantalla';
+import { CalendarIcon, ChatBubbleIcon, SearchIcon, UserIcon } from '../../components/Icons';
+import { TextoConIcono } from '../../components/TextoConIcono';
+
 /**
  * Pantalla de historial de inspecciones realizadas sobre un lote.
  * Muestra todas las inspecciones ordenadas por fecha descendente.
@@ -59,14 +63,14 @@ export const HistorialInspeccionesScreen = () => {
       activeOpacity={0.7}
     >
       <View style={styles.cardHeader}>
-        <Text style={[styles.cardDate, { color: colores.onSurface, fontSize: 15 * escalaTexto }]}>
-          📅 {new Date(item.fechaInspeccion).toLocaleDateString('es-CO', {
+        <TextoConIcono Icono={CalendarIcon} style={[styles.cardDate, { color: colores.onSurface, fontSize: 15 * escalaTexto }]}>
+          {new Date(item.fechaInspeccion).toLocaleDateString('es-CO', {
             weekday: 'short',
             day: 'numeric',
             month: 'short',
             year: 'numeric',
           })}
-        </Text>
+        </TextoConIcono>
         <View
           style={[
             styles.badge,
@@ -133,18 +137,18 @@ export const HistorialInspeccionesScreen = () => {
       </View>
 
       {item.observaciones && (
-        <Text
+        <TextoConIcono Icono={ChatBubbleIcon}
           style={[styles.observaciones, { color: colores.onSurfaceVariant, fontSize: 12 * escalaTexto }]}
           numberOfLines={2}
         >
-          💬 {item.observaciones}
-        </Text>
+          {item.observaciones}
+        </TextoConIcono>
       )}
 
       <View style={styles.cardFooter}>
-        <Text style={[styles.usuario, { color: colores.outline, fontSize: 11 * escalaTexto }]}>
-          👤 {item.usuarioNombre}
-        </Text>
+        <TextoConIcono Icono={UserIcon} style={[styles.usuario, { color: colores.outline, fontSize: 11 * escalaTexto }]}>
+          {item.usuarioNombre}
+        </TextoConIcono>
         <Text style={[styles.arrow, { color: colores.outline }]}>→</Text>
       </View>
     </TouchableOpacity>
@@ -161,19 +165,14 @@ export const HistorialInspeccionesScreen = () => {
   return (
     <View style={[styles.container, { backgroundColor: colores.background, paddingTop: insets.top }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver" onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={[styles.backIcon, { color: colores.onSurface }]}>←</Text>
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: colores.onSurface, fontSize: 18 * escalaTexto }]}>
-          Historial de inspecciones
-        </Text>
-        <View style={{ width: 48 }} />
-      </View>
+      <EncabezadoPantalla
+        titulo="Historial de inspecciones"
+        onVolver={() => navigation.goBack()}
+      />
 
       {inspecciones.length === 0 ? (
         <View style={styles.emptyState}>
-          <Text style={{ fontSize: 50 }}>🔍</Text>
+          <SearchIcon color={colores.outline} size={48} />
           <Text style={[styles.emptyTitle, { color: colores.onSurface, fontSize: 16 * escalaTexto }]}>
             Sin inspecciones
           </Text>
@@ -205,26 +204,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-  },
-  backButton: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIcon: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  title: {
-    fontWeight: '700',
   },
   list: {
     paddingHorizontal: 24,

@@ -26,6 +26,9 @@ import { Finca, Coordenada } from '../../types/geo';
 import { useAccesibilidad } from '../../contexts/AccesibilidadContext';
 import { Theme } from '../../constants/theme';
 
+import { ChevronLeftIcon, CheckIcon, HomeIcon, LeafIcon, MapIcon, PauseIcon } from '../../components/Icons';
+import { TextoConIcono } from '../../components/TextoConIcono';
+
 /**
  * Pantalla de delimitación de terreno estilo Strava.
  *
@@ -151,7 +154,7 @@ export const CrearLoteScreen = () => {
       setNuevaFincaNombre('');
       setNuevaFincaDepto('');
       setNuevaFincaMuni('');
-      Alert.alert('✅ Finca registrada', `La finca "${nueva.nombre}" fue creada exitosamente.`);
+      Alert.alert('Finca registrada', `La finca "${nueva.nombre}" fue creada exitosamente.`);
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'No se pudo crear la finca');
     } finally {
@@ -211,7 +214,7 @@ export const CrearLoteScreen = () => {
       });
 
       setShowModal(false);
-      Alert.alert('✅ Lote creado', `El lote "${nombreLote}" ha sido registrado exitosamente.`, [
+      Alert.alert('Lote creado', `El lote "${nombreLote}" ha sido registrado exitosamente.`, [
         { text: 'Ver en mapa', onPress: () => navigation.goBack() },
       ]);
     } catch (err: any) {
@@ -293,10 +296,10 @@ export const CrearLoteScreen = () => {
 
       {/* Botón regresar */}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver"
-        style={[styles.backButton, { top: insets.top + 12 }]}
+        style={[styles.backButton, { top: insets.top + 12, backgroundColor: colores.surfaceContainerLowest }]}
         onPress={tracker.estado === 'idle' ? () => navigation.goBack() : handleCancelar}
       >
-        <Text style={styles.backIcon}>←</Text>
+        <ChevronLeftIcon color={colores.primary} size={24} />
       </TouchableOpacity>
 
       {/* Badge / Selector de finca */}
@@ -318,12 +321,12 @@ export const CrearLoteScreen = () => {
             : 'Registrar finca'
         }
       >
-        <Text
+        <TextoConIcono Icono={HomeIcon}
           numberOfLines={1}
           style={[styles.fincaBadgeText, { color: colores.onSurface, fontSize: 13 * escalaTexto }]}
         >
-          🏡 {fincaSeleccionada ? `${fincaSeleccionada.nombre}${fincas.length > 0 && tracker.estado === 'idle' ? '  ▾' : ''}` : '+ Registrar finca'}
-        </Text>
+          {fincaSeleccionada ? `${fincaSeleccionada.nombre}${fincas.length > 0 && tracker.estado === 'idle' ? '  ▾' : ''}` : '+ Registrar finca'}
+        </TextoConIcono>
       </TouchableOpacity>
 
       {/* Panel de control inferior */}
@@ -346,9 +349,9 @@ export const CrearLoteScreen = () => {
               style={[styles.mainButton, { backgroundColor: colores.primary }]}
               onPress={handleIniciar}
             >
-              <Text style={[styles.mainButtonText, { fontSize: 16 * escalaTexto }]}>
-                🚶 Iniciar recorrido
-              </Text>
+              <TextoConIcono Icono={MapIcon} style={[styles.mainButtonText, { fontSize: 16 * escalaTexto }]}>
+                Iniciar recorrido
+              </TextoConIcono>
             </TouchableOpacity>
           </>
         )}
@@ -360,17 +363,17 @@ export const CrearLoteScreen = () => {
               style={[styles.controlButton, { borderColor: colores.outline }]}
               onPress={tracker.pausarRecorrido}
             >
-              <Text style={[styles.controlButtonText, { color: colores.onSurface, fontSize: 14 * escalaTexto }]}>
-                ⏸ Pausar
-              </Text>
+              <TextoConIcono Icono={PauseIcon} style={[styles.controlButtonText, { color: colores.onSurface, fontSize: 14 * escalaTexto }]}>
+                Pausar
+              </TextoConIcono>
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Finalizar recorrido"
               style={[styles.controlButton, styles.finishButton, { backgroundColor: colores.primary }]}
               onPress={handleFinalizar}
             >
-              <Text style={[styles.controlButtonText, { color: '#fff', fontSize: 14 * escalaTexto }]}>
-                ✅ Finalizar recorrido
-              </Text>
+              <TextoConIcono Icono={CheckIcon} style={[styles.controlButtonText, { color: '#fff', fontSize: 14 * escalaTexto }]}>
+                Finalizar recorrido
+              </TextoConIcono>
             </TouchableOpacity>
           </View>
         )}
@@ -390,9 +393,9 @@ export const CrearLoteScreen = () => {
               style={[styles.controlButton, styles.finishButton, { backgroundColor: colores.primary }]}
               onPress={handleFinalizar}
             >
-              <Text style={[styles.controlButtonText, { color: '#fff', fontSize: 14 * escalaTexto }]}>
-                ✅ Finalizar recorrido
-              </Text>
+              <TextoConIcono Icono={CheckIcon} style={[styles.controlButtonText, { color: '#fff', fontSize: 14 * escalaTexto }]}>
+                Finalizar recorrido
+              </TextoConIcono>
             </TouchableOpacity>
           </View>
         )}
@@ -405,9 +408,9 @@ export const CrearLoteScreen = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <View style={[styles.modalContent, { backgroundColor: colores.surfaceContainerLowest }]}>
-            <Text style={[styles.modalTitle, { color: colores.onSurface, fontSize: 20 * escalaTexto }]}>
-              🌿 Nombrar lote
-            </Text>
+            <TextoConIcono Icono={LeafIcon} style={[styles.modalTitle, { color: colores.onSurface, fontSize: 20 * escalaTexto }]}>
+              Nombrar lote
+            </TextoConIcono>
             <Text style={[styles.modalSubtitle, { color: colores.onSurfaceVariant, fontSize: 13 * escalaTexto }]}>
               Tu lote ha sido delimitado exitosamente.{'\n'}Asígnale un nombre para identificarlo.
             </Text>
@@ -471,9 +474,9 @@ export const CrearLoteScreen = () => {
                 {guardando ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={[styles.modalButtonText, { color: '#fff', fontSize: 14 * escalaTexto }]}>
-                    💾 Guardar lote
-                  </Text>
+                  <TextoConIcono Icono={CheckIcon} style={[styles.modalButtonText, { color: '#fff', fontSize: 14 * escalaTexto }]}>
+                    Guardar lote
+                  </TextoConIcono>
                 )}
               </TouchableOpacity>
             </View>
@@ -593,9 +596,9 @@ export const CrearLoteScreen = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <View style={[styles.modalContent, { backgroundColor: colores.surfaceContainerLowest }]}>
-            <Text style={[styles.modalTitle, { color: colores.onSurface, fontSize: 20 * escalaTexto }]}>
-              🏡 Registrar Finca
-            </Text>
+            <TextoConIcono Icono={HomeIcon} style={[styles.modalTitle, { color: colores.onSurface, fontSize: 20 * escalaTexto }]}>
+              Registrar Finca
+            </TextoConIcono>
             <Text style={[styles.modalSubtitle, { color: colores.onSurfaceVariant, fontSize: 13 * escalaTexto }]}>
               Ingresa los datos de tu finca para poder asociarle lotes.
             </Text>
@@ -663,9 +666,9 @@ export const CrearLoteScreen = () => {
                 {creandoFinca ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={[styles.modalButtonText, { color: '#fff', fontSize: 14 * escalaTexto }]}>
-                    💾 Guardar Finca
-                  </Text>
+                  <TextoConIcono Icono={CheckIcon} style={[styles.modalButtonText, { color: '#fff', fontSize: 14 * escalaTexto }]}>
+                    Guardar Finca
+                  </TextoConIcono>
                 )}
               </TouchableOpacity>
             </View>
@@ -689,15 +692,10 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(0,0,0,0.6)',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
-  },
-  backIcon: {
-    color: '#fff',
-    fontSize: 22,
-    fontWeight: '700',
+    elevation: 4,
   },
   controlPanel: {
     paddingHorizontal: 24,
@@ -823,10 +821,10 @@ const styles = StyleSheet.create({
   },
   fincaBadge: {
     position: 'absolute',
-    left: 70,
+    left: 84,
     right: 24,
-    height: 44,
-    borderRadius: 22,
+    minHeight: 48,
+    borderRadius: 24,
     borderWidth: 1,
     paddingHorizontal: 16,
     justifyContent: 'center',

@@ -13,7 +13,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import {
-  ChevronLeftIcon,
   ChevronDownIcon,
   SearchIcon,
   CameraIcon,
@@ -24,6 +23,8 @@ import {
 } from '../components/Icons';
 import { PagosVentasScreen } from './PagosVentasScreen';
 
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { Theme } from '../constants/theme';
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
@@ -121,7 +122,7 @@ const GUIAS_POR_CATEGORIA: Record<string, ArticuloGuia[]> = {
 
 export const AyudaCategoriaScreen = ({ route, navigation }: any) => {
   const { categoriaNombre } = route.params || { categoriaNombre: 'Ayuda' };
-  const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
+  const { escalaTexto, colores } = useAccesibilidad();
 
   const [search, setSearch] = useState('');
   const [openArticleId, setOpenArticleId] = useState<string | null>(null);
@@ -173,27 +174,11 @@ export const AyudaCategoriaScreen = ({ route, navigation }: any) => {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button"
-          style={[
-            styles.backBtn,
-            {
-              backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 56 : 48,
-              width: botonesGrandes ? 56 : 48,
-              borderRadius: botonesGrandes ? 28 : 24,
-            },
-          ]}
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Volver al Centro de Ayuda"
-        >
-          <ChevronLeftIcon color={colores.primary} size={24} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
-          {categoriaNombre}
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <EncabezadoPantalla
+        titulo={categoriaNombre}
+        onVolver={() => navigation.goBack()}
+        etiquetaVolver="Volver al Centro de Ayuda"
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Banner de la Categoría */}
@@ -297,20 +282,8 @@ export const AyudaCategoriaScreen = ({ route, navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  backBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontWeight: '700' },
   scrollContent: {
-    padding: 20,
+    paddingHorizontal: Theme.spacing.marginMobile, paddingTop: 20,
     paddingBottom: 40,
   },
   bannerCard: {

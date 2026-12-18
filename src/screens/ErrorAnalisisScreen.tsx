@@ -11,6 +11,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { CultivIALogo } from '../components/CultivIALogo';
 
+import { AlertTriangleIcon, CameraIcon, ChatBubbleIcon, ScanIcon, SyncIcon } from '../components/Icons';
+import { TextoConIcono } from '../components/TextoConIcono';
+import { Theme } from '../constants/theme';
+
 export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
   const { errorMessage, imageUri } = route.params || {};
   const { colores, escalaTexto, botonesGrandes } = useAccesibilidad();
@@ -28,7 +32,7 @@ export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
         {/* Card de Error */}
         <View style={[styles.errorCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
           <View style={styles.iconCircle}>
-            <Text style={styles.errorIcon}>⚠️</Text>
+            <AlertTriangleIcon color={colores.error} size={36} />
           </View>
 
           <Text style={[styles.title, { fontSize: getScaledFont(22), color: colores.onSurface }]}>
@@ -52,9 +56,9 @@ export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
 
           {/* Información de transparencia agronómica */}
           <View style={styles.infoBox}>
-            <Text style={[styles.infoTitle, { fontSize: getScaledFont(13) }]}>
-              🔬 Compromiso de precisión agronómica
-            </Text>
+            <TextoConIcono Icono={ScanIcon} style={[styles.infoTitle, { fontSize: getScaledFont(13) }]}>
+              Compromiso de precisión agronómica
+            </TextoConIcono>
             <Text style={[styles.infoText, { fontSize: getScaledFont(12) }]}>
               CultivIA no genera diagnósticos simulados o inventados. Si el clasificador neuronal o el enlace de datos no responden con certeza, se informa transparentemente para evitar decisiones de manejo fitosanitario erróneas en su parcela.
             </Text>
@@ -68,14 +72,14 @@ export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
               style={[
                 styles.primaryButton,
                 botonesGrandes && styles.largeButton,
-                { backgroundColor: '#2e7d32' },
+                { backgroundColor: Theme.estados.exito.texto },
               ]}
               onPress={() => navigation.replace('PantallaCarga', { imageUri })}
               activeOpacity={0.8}
             >
-              <Text style={[styles.primaryButtonText, { fontSize: getScaledFont(16) }]}>
-                🔄 Reintentar análisis
-              </Text>
+              <TextoConIcono Icono={SyncIcon} style={[styles.primaryButtonText, { fontSize: getScaledFont(16) }]}>
+                Reintentar análisis
+              </TextoConIcono>
             </TouchableOpacity>
           )}
 
@@ -83,14 +87,14 @@ export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
             style={[
               styles.secondaryButton,
               botonesGrandes && styles.largeButton,
-              { borderColor: '#2e7d32', backgroundColor: colores.surfaceContainerLowest },
+              { borderColor: Theme.estados.exito.texto, backgroundColor: colores.surfaceContainerLowest },
             ]}
             onPress={() => navigation.navigate('CamaraMain')}
             activeOpacity={0.8}
           >
-            <Text style={[styles.secondaryButtonText, { fontSize: getScaledFont(15), color: '#2e7d32' }]}>
-              📸 Tomar nueva fotografía
-            </Text>
+            <TextoConIcono Icono={CameraIcon} style={[styles.secondaryButtonText, { fontSize: getScaledFont(15), color: Theme.estados.exito.texto }]}>
+              Tomar nueva fotografía
+            </TextoConIcono>
           </TouchableOpacity>
 
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Consultar a un agrónomo experto"
@@ -98,9 +102,9 @@ export const ErrorAnalisisScreen = ({ route, navigation }: any) => {
             onPress={() => navigation.navigate('ChatExperto')}
             activeOpacity={0.8}
           >
-            <Text style={[styles.outlineButtonText, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
-              💬 Consultar a un agrónomo experto
-            </Text>
+            <TextoConIcono Icono={ChatBubbleIcon} style={[styles.outlineButtonText, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
+              Consultar a un agrónomo experto
+            </TextoConIcono>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -113,7 +117,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contentContainer: {
-    padding: 20,
+    paddingHorizontal: Theme.spacing.marginMobile, paddingTop: 20,
     paddingBottom: 40,
     alignItems: 'center',
   },
@@ -200,7 +204,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#2e7d32',
+    shadowColor: Theme.estados.exito.texto,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,

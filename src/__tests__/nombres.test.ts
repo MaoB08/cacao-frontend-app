@@ -1,4 +1,4 @@
-import { inicialDeNombre } from '../utils/nombres';
+import { inicialDeNombre, nombreConTitulo } from '../utils/nombres';
 
 describe('inicialDeNombre', () => {
   it('omite títulos profesionales', () => {
@@ -16,5 +16,16 @@ describe('inicialDeNombre', () => {
     expect(inicialDeNombre('')).toBe('?');
     expect(inicialDeNombre(undefined, 'A')).toBe('A');
     expect(inicialDeNombre('   ', 'A')).toBe('A');
+  });
+});
+
+describe('nombreConTitulo', () => {
+  it('agrega el título si el nombre no lo trae', () => {
+    expect(nombreConTitulo('Carlos Gómez')).toBe('Ing. Carlos Gómez');
+  });
+
+  it('no repite un título que ya viene en el nombre', () => {
+    expect(nombreConTitulo('Ing. Carlos Gómez')).toBe('Ing. Carlos Gómez');
+    expect(nombreConTitulo('Dra. María Pérez')).toBe('Dra. María Pérez');
   });
 });

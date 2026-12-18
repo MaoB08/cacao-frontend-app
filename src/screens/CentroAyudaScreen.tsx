@@ -9,11 +9,11 @@ import { usePerfilStore } from '../store/usePerfilStore';
 import { inicialDeNombre } from '../utils/nombres';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { 
-  ChevronLeftIcon, SearchIcon, ChevronDownIcon, ChevronRightIcon, 
-  CameraIcon, GridIcon, WifiIcon, DollarIcon, ShieldIcon 
+  SearchIcon, ChevronDownIcon, CameraIcon, GridIcon, WifiIcon, DollarIcon, ShieldIcon 
 } from '../components/Icons';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
 // Enable LayoutAnimation for Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -55,7 +55,7 @@ const getCategoryIcon = (icono: string, color: string, size = 24) => {
 
 export const CentroAyudaScreen = ({ navigation }: any) => {
   const perfil = usePerfilStore((s) => s.perfil);
-  const { escalaTexto, escalaBoton, colores, botonesGrandes } = useAccesibilidad();
+  const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
 
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [faqs, setFaqs] = useState<FAQ[]>([]);
@@ -63,6 +63,7 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -81,8 +82,6 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
       setRefreshing(false);
     }
   }, []);
-
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
@@ -148,18 +147,10 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button"
-          style={[styles.headerBtn, { backgroundColor: colores.surfaceContainer }]}
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('PerfilMain'))}
-          accessibilityLabel="Volver"
-        >
-          <ChevronLeftIcon color={colores.primary} size={24} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
-          Centro de Ayuda
-        </Text>
-        {perfil?.fotoPerfil ? (
+      <EncabezadoPantalla
+        titulo="Centro de Ayuda"
+        onVolver={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('PerfilMain'))}
+        derecha={perfil?.fotoPerfil ? (
           <Image source={{ uri: perfil.fotoPerfil }} style={styles.headerAvatar} />
         ) : (
           <View style={[styles.headerAvatarPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
@@ -168,7 +159,7 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
             </Text>
           </View>
         )}
-      </View>
+      />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -202,6 +193,25 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
               <SkeletonLoader width="47%" height={80} borderRadius={16} />
             </View>
           </View>
+        ) : error ? (
+          <View
+            style={[styles.errorBox, { backgroundColor: colores.errorContainer }]}
+            accessibilityLiveRegion="polite"
+          >
+            <Text style={{ fontSize: getScaledFont(14), color: colores.onSurface, textAlign: 'center' }}>
+              No se pudo cargar la ayuda. Revisa tu conexión e inténtalo de nuevo.
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.errorRetry, { backgroundColor: colores.primary, minHeight: botonesGrandes ? 56 : 48 }]}
+              onPress={() => {
+                setLoading(true);
+                loadData();
+              }}
+            >
+              <Text style={{ fontSize: getScaledFont(14), color: colores.onPrimary, fontWeight: '700' }}>Reintentar</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <>
             {/* Category Grid */}
@@ -222,8 +232,8 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
                     onPress={() => navigation.navigate('AyudaCategoria', { categoriaNombre: cat.nombre })}
                   >
                     <View style={styles.cardHeader}>
-                      <View style={[styles.iconWrapper, { backgroundColor: cat.color + '1A' }]}>
-                        {getCategoryIcon(cat.icono, cat.color)}
+                      <View style={[styles.iconWrapper, { backgroundColor: colores.surfaceContainer }]}>
+                        {getCategoryIcon(cat.icono, colores.primary)}
                       </View>
                       <View style={{ flex: 1, marginLeft: 12 }}>
                         <Text style={[styles.cardTitle, { fontSize: getScaledFont(14), color: colores.onSurface }]} numberOfLines={2}>
@@ -316,22 +326,9 @@ export const CentroAyudaScreen = ({ navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  errorBox: { borderRadius: 16, padding: 20, gap: 16, alignItems: 'center' },
+  errorRetry: { borderRadius: 24, paddingHorizontal: 24, justifyContent: 'center', alignItems: 'center' },
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  headerBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: { fontWeight: '700' },
   headerAvatar: { width: 36, height: 36, borderRadius: 18 },
   headerAvatarPlaceholder: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   avatarLetter: { fontWeight: '700' },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -15,10 +15,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { visitaService } from '../services/visitaService';
-import { VisitaDetalle, EstadoVisita, ReprogramarVisitaRequest, FinalizarVisitaRequest } from '../types/visita';
+import { VisitaDetalle, ReprogramarVisitaRequest, FinalizarVisitaRequest } from '../types/visita';
 import { Theme } from '../constants/theme';
 import {
-  ArrowLeftIcon,
   CalendarIcon,
   ClockIcon,
   MapPinIcon,
@@ -29,8 +28,7 @@ import {
   ActivityIcon,
   CloseIcon,
   ImageIcon,
-  WhatsAppIcon,
-} from '../components/Icons';
+  WhatsAppIcon, CameraIcon, ClipboardIcon, HomeIcon } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { CampoFecha, CampoHora } from '../components/SelectorFechaHora';
 import { aFechaStr, franjasHorarias } from '../utils/calendario';
@@ -38,22 +36,10 @@ import { useAuthStore } from '../store/useAuthStore';
 import { abrirWhatsApp, llamarTelefono } from '../utils/whatsapp';
 import { getAuthorizedImageSource } from '../utils/mediaUtils';
 
-const getEstadoBadgeStyle = (estado: EstadoVisita) => {
-  switch (estado) {
-    case 'PROGRAMADA':
-      return { bg: '#e0f2fe', text: '#0369a1', label: 'Programada' };
-    case 'EN_CURSO':
-      return { bg: '#fef3c7', text: '#b45309', label: 'En curso' };
-    case 'COMPLETADA':
-      return { bg: '#dcfce7', text: '#15803d', label: 'Completada' };
-    case 'CANCELADA':
-      return { bg: '#fee2e2', text: '#b91c1c', label: 'Cancelada' };
-    case 'REPROGRAMADA':
-      return { bg: '#f3e8ff', text: '#7e22ce', label: 'Reprogramada' };
-    default:
-      return { bg: '#f3f4f6', text: '#4b5563', label: estado };
-  }
-};
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { TextoConIcono } from '../components/TextoConIcono';
+
+import { estiloEstadoVisita } from '../utils/estadoVisita';
 
 const formatFechaCompleta = (fechaIso?: string) => {
   if (!fechaIso) return 'No especificada';
@@ -264,7 +250,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
     );
   }
 
-  const badge = getEstadoBadgeStyle(visita.estado);
+  const badge = estiloEstadoVisita(visita.estado);
   const esProgramada = visita.estado === 'PROGRAMADA' || visita.estado === 'REPROGRAMADA';
   const esEnCurso = visita.estado === 'EN_CURSO';
   const esCompletada = visita.estado === 'COMPLETADA';
@@ -276,25 +262,11 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
       style={[styles.container, { backgroundColor: colores.background }]}
     >
       {/* Top Header */}
-      <View style={styles.topHeader}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          accessibilityRole="button"
-          accessibilityLabel="Volver al listado"
-        >
-          <ArrowLeftIcon color={colores.primary} size={22} />
-        </TouchableOpacity>
-        <Text
-          style={[
-            styles.headerTitle,
-            { fontSize: getScaledFont(18), color: colores.primary },
-          ]}
-        >
-          Detalle de Visita
-        </Text>
-        <View style={{ width: 44 }} />
-      </View>
+      <EncabezadoPantalla
+        titulo="Detalle de Visita"
+        onVolver={() => navigation.goBack()}
+        etiquetaVolver="Volver al listado"
+      />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -336,14 +308,14 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
             },
           ]}
         >
-          <Text
+          <TextoConIcono Icono={CalendarIcon}
             style={[
               styles.cardSectionTitle,
               { fontSize: getScaledFont(15), color: colores.primary },
             ]}
           >
-            🗓️ Agenda y Horario
-          </Text>
+            Agenda y Horario
+          </TextoConIcono>
 
           <View style={styles.infoRow}>
             <CalendarIcon color={colores.secondary} size={16} />
@@ -408,14 +380,14 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
             },
           ]}
         >
-          <Text
+          <TextoConIcono Icono={HomeIcon}
             style={[
               styles.cardSectionTitle,
               { fontSize: getScaledFont(15), color: colores.primary },
             ]}
           >
-            🏡 Finca y Productor
-          </Text>
+            Finca y Productor
+          </TextoConIcono>
 
           <View style={styles.infoRow}>
             <MapPinIcon color={colores.secondary} size={16} />
@@ -521,14 +493,14 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
             },
           ]}
         >
-          <Text
+          <TextoConIcono Icono={ClipboardIcon}
             style={[
               styles.cardSectionTitle,
               { fontSize: getScaledFont(15), color: colores.primary },
             ]}
           >
-            📋 Motivo de la Visita
-          </Text>
+            Motivo de la Visita
+          </TextoConIcono>
           <Text style={[styles.motivoLargo, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
             {visita.motivo || 'Sin motivo registrado'}
           </Text>
@@ -561,14 +533,14 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
               },
             ]}
           >
-            <Text
+            <TextoConIcono Icono={CheckIcon}
               style={[
                 styles.cardSectionTitle,
-                { fontSize: getScaledFont(15), color: '#15803d' },
+                { fontSize: getScaledFont(15), color: Theme.estados.exito.texto },
               ]}
             >
-              ✅ Informe Técnico Realizado
-            </Text>
+              Informe Técnico Realizado
+            </TextoConIcono>
 
             {visita.plantasRevisadas != null && (
               <View style={styles.metricasRow}>
@@ -579,7 +551,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                   <Text style={[styles.metricaLabel, { fontSize: getScaledFont(11) }]}>Revisadas</Text>
                 </View>
                 <View style={styles.metricaBox}>
-                  <Text style={[styles.metricaNum, { fontSize: getScaledFont(18), color: '#b91c1c' }]}>
+                  <Text style={[styles.metricaNum, { fontSize: getScaledFont(18), color: Theme.estados.peligro.texto }]}>
                     {visita.plantasEnfermas ?? 0}
                   </Text>
                   <Text style={[styles.metricaLabel, { fontSize: getScaledFont(11) }]}>Enfermas</Text>
@@ -633,14 +605,14 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
               },
             ]}
           >
-            <Text
+            <TextoConIcono Icono={AlertTriangleIcon}
               style={[
                 styles.cardSectionTitle,
-                { fontSize: getScaledFont(15), color: '#b91c1c' },
+                { fontSize: getScaledFont(15), color: Theme.estados.peligro.texto },
               ]}
             >
-              ⚠️ Motivo de Cancelación
-            </Text>
+              Motivo de Cancelación
+            </TextoConIcono>
             <Text style={[styles.motivoLargo, { fontSize: getScaledFont(14), color: '#991b1b' }]}>
               {visita.motivoCancelacion}
             </Text>
@@ -657,14 +629,14 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
             },
           ]}
         >
-          <Text
+          <TextoConIcono Icono={CameraIcon}
             style={[
               styles.cardSectionTitle,
               { fontSize: getScaledFont(15), color: colores.primary },
             ]}
           >
-            📷 Evidencias y Fotos ({visita.totalImagenes})
-          </Text>
+            Evidencias y Fotos ({visita.totalImagenes})
+          </TextoConIcono>
 
           {visita.imagenes && visita.imagenes.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
@@ -712,7 +684,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                   style={[
                     styles.primaryActionBtn,
                     {
-                      backgroundColor: '#15803d',
+                      backgroundColor: Theme.estados.exito.texto,
                       minHeight: botonesGrandes ? 56 : 50,
                     },
                   ]}
@@ -767,7 +739,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                       styles.secondaryActionBtn,
                       {
                         backgroundColor: colores.surfaceContainerLowest,
-                        borderColor: '#b91c1c',
+                        borderColor: Theme.estados.peligro.texto,
                         minHeight: botonesGrandes ? 56 : 48,
                       },
                     ]}
@@ -776,7 +748,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                     accessibilityLabel="Cancelar visita técnica"
                   >
                     <CloseIcon color="#b91c1c" size={18} />
-                    <Text style={[styles.secondaryActionBtnText, { fontSize: getScaledFont(14), color: '#b91c1c' }]}>
+                    <Text style={[styles.secondaryActionBtnText, { fontSize: getScaledFont(14), color: Theme.estados.peligro.texto }]}>
                       Cancelar
                     </Text>
                   </TouchableOpacity>
@@ -790,7 +762,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                   style={[
                     styles.primaryActionBtn,
                     {
-                      backgroundColor: '#15803d',
+                      backgroundColor: Theme.estados.exito.texto,
                       minHeight: botonesGrandes ? 56 : 50,
                       marginBottom: 10,
                     },
@@ -833,7 +805,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
       <Modal visible={modalCancelarVisible} animationType="slide" transparent>
         <SafeAreaView style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colores.surfaceContainerLowest }]}>
-            <Text style={[styles.modalTitle, { fontSize: getScaledFont(18), color: '#b91c1c' }]}>
+            <Text style={[styles.modalTitle, { fontSize: getScaledFont(18), color: Theme.estados.peligro.texto }]}>
               Cancelar Visita Técnica
             </Text>
             <Text style={[styles.modalSubtitle, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant }]}>
@@ -864,7 +836,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                 <Text style={{ color: colores.outline, fontWeight: '700' }}>Volver</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button"
-                style={[styles.modalBtnPrim, { backgroundColor: '#b91c1c' }]}
+                style={[styles.modalBtnPrim, { backgroundColor: Theme.estados.peligro.texto }]}
                 onPress={handleConfirmarCancelar}
               >
                 <Text style={{ color: '#ffffff', fontWeight: '700' }}>Confirmar Cancelación</Text>
@@ -1083,25 +1055,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  backButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontWeight: '800',
-  },
   scroll: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Theme.spacing.marginMobile,
     paddingBottom: 40,
   },
   centerContainer: {

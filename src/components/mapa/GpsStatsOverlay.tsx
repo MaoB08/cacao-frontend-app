@@ -4,6 +4,8 @@ import { GpsTrackerState } from '../../types/geo';
 import { formatearDuracion, formatearArea } from '../../utils/geoUtils';
 import { useAccesibilidad } from '../../contexts/AccesibilidadContext';
 
+import { ArrowRightIcon, ClockIcon, GridIcon, MapPinIcon } from '../Icons';
+
 interface GpsStatsOverlayProps {
   tracker: GpsTrackerState;
 }
@@ -51,7 +53,7 @@ export const GpsStatsOverlay: React.FC<GpsStatsOverlayProps> = ({ tracker }) => 
 
           {/* Distancia */}
           <View style={styles.statItem}>
-            <Text style={{ fontSize: 14 }}>📏</Text>
+            <ArrowRightIcon color={colores.primary} size={16} />
             <Text style={[styles.statValue, { fontSize: 14 * escalaTexto }]}>
               {tracker.distanciaTotal < 1000
                 ? `${tracker.distanciaTotal.toFixed(0)}m`
@@ -64,7 +66,7 @@ export const GpsStatsOverlay: React.FC<GpsStatsOverlayProps> = ({ tracker }) => 
 
           {/* Área */}
           <View style={styles.statItem}>
-            <Text style={{ fontSize: 14 }}>📐</Text>
+            <GridIcon color={colores.primary} size={16} />
             <Text style={[styles.statValue, { fontSize: 14 * escalaTexto }]}>
               {formatearArea(tracker.areaAproximada)}
             </Text>
@@ -75,7 +77,7 @@ export const GpsStatsOverlay: React.FC<GpsStatsOverlayProps> = ({ tracker }) => 
 
           {/* Puntos */}
           <View style={styles.statItem}>
-            <Text style={{ fontSize: 14 }}>📍</Text>
+            <MapPinIcon color={colores.primary} size={16} />
             <Text style={[styles.statValue, { fontSize: 14 * escalaTexto }]}>
               {tracker.coordenadas.length}
             </Text>
@@ -86,7 +88,7 @@ export const GpsStatsOverlay: React.FC<GpsStatsOverlayProps> = ({ tracker }) => 
 
           {/* Duración */}
           <View style={styles.statItem}>
-            <Text style={{ fontSize: 14 }}>⏱️</Text>
+            <ClockIcon color={colores.primary} size={16} />
             <Text style={[styles.statValue, { fontSize: 14 * escalaTexto }]}>
               {formatearDuracion(tracker.duracionSegundos)}
             </Text>

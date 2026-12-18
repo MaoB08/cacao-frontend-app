@@ -451,3 +451,18 @@ export const WhatsAppIcon = ({ color = '#25D366', size = 20 }: IconProps) => (
 
 
 
+
+export const PauseIcon = ({ color = '#755750', size = 20 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <Rect x="6" y="4" width="4" height="16" rx="1" />
+    <Rect x="14" y="4" width="4" height="16" rx="1" />
+  </Svg>
+);
+
+export const LayersIcon = ({ color = '#755750', size = 20 }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <Path d="m12 2 10 5-10 5L2 7z" />
+    <Path d="m2 12 10 5 10-5" />
+    <Path d="m2 17 10 5 10-5" />
+  </Svg>
+);

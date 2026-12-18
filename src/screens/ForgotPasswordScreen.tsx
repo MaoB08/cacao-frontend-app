@@ -54,7 +54,7 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
           }
         ]
       );
-    } catch (error: any) {
+    } catch {
       // Por seguridad, incluso si falla o el correo no existe, mostramos el mismo mensaje o manejamos fallas de red
       Alert.alert(
         'Instrucciones Enviadas',

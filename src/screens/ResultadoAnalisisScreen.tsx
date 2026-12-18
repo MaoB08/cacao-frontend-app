@@ -14,7 +14,6 @@ import { useDiagnosticoStore } from '../store/useDiagnosticoStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { DiagnosticoResult } from '../types/diagnostico';
 import {
-  ArrowLeftIcon,
   CheckIcon,
   WarningIcon,
   AlertTriangleIcon,
@@ -25,6 +24,9 @@ import {
 } from '../components/Icons';
 import { resolveMediaUrl, getAuthorizedImageSource } from '../utils/mediaUtils';
 import { useShallow } from 'zustand/react/shallow';
+
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { Theme } from '../constants/theme';
 
 export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
   const { colores, escalaTexto, botonesGrandes } = useAccesibilidad();
@@ -85,7 +87,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
           Tome una fotografía de una mazorca para iniciar el análisis con la red neuronal.
         </Text>
         <TouchableOpacity accessibilityRole="button"
-          style={[styles.primaryActionBtn, { backgroundColor: '#154212', paddingHorizontal: 32, minHeight: 48 }]}
+          style={[styles.primaryActionBtn, { backgroundColor: colores.primary, paddingHorizontal: 32, minHeight: 48 }]}
           onPress={() => navigation.navigate('CamaraMain')}
         >
           <Text style={[styles.primaryActionText, { fontSize: getScaledFont(15) }]}>Ir a la cámara</Text>
@@ -113,29 +115,11 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header Fijo */}
-      <View style={[styles.header, { backgroundColor: colores.surface, borderBottomColor: colores.outlineVariant }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver"
-          style={[
-            styles.backBtn,
-            {
-              backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 56 : 48,
-              width: botonesGrandes ? 56 : 48,
-              borderRadius: botonesGrandes ? 28 : 24,
-            },
-          ]}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.8}
-        >
-          <ArrowLeftIcon color={colores.primary} size={22} />
-        </TouchableOpacity>
-
-        <Text style={[styles.headerTitle, { fontSize: getScaledFont(18), color: colores.primary }]}>
-          Mi Finca Cacaotera
-        </Text>
-
-        <View style={{ width: 40 }} />
-      </View>
+      <EncabezadoPantalla
+        titulo="Mi Finca Cacaotera"
+        onVolver={() => navigation.goBack()}
+        conBorde
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Imagen del Análisis (Ancho Completo) */}
@@ -213,7 +197,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
           {/* Dos Métricas en Tarjetas Lado a Lado */}
           <View style={styles.metricsRow}>
             {/* Tarjeta Izquierda: Confianza (Fondo Verde Oscuro) */}
-            <View style={[styles.metricCard, { backgroundColor: '#154212' }]}>
+            <View style={[styles.metricCard, { backgroundColor: colores.primary }]}>
               <View style={styles.metricHeader}>
                 <View style={styles.metricIconBgGreen}>
                   <CheckIcon color="#ffffff" size={16} />
@@ -228,7 +212,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
             </View>
 
             {/* Tarjeta Derecha: Severidad (Fondo Naranja/Ocre) */}
-            <View style={[styles.metricCard, { backgroundColor: '#724700' }]}>
+            <View style={[styles.metricCard, { backgroundColor: Theme.estados.severidadMedia.texto }]}>
               <View style={styles.metricHeader}>
                 <View style={styles.metricIconBgAmber}>
                   <WarningIcon color="#ffffff" size={16} />
@@ -259,10 +243,10 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
                   <View
                     style={[
                       styles.colorDot,
-                      rec.tipo === 'rojo' && { backgroundColor: '#ba1a1a' },
+                      rec.tipo === 'rojo' && { backgroundColor: colores.error },
                       rec.tipo === 'naranja' && { backgroundColor: '#f59e0b' },
-                      rec.tipo === 'cafe' && { backgroundColor: '#755750' },
-                      rec.tipo === 'verde' && { backgroundColor: '#154212' },
+                      rec.tipo === 'cafe' && { backgroundColor: colores.secondary },
+                      rec.tipo === 'verde' && { backgroundColor: colores.primary },
                     ]}
                   />
 
@@ -286,10 +270,10 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
               style={[
                 styles.primaryActionBtn,
                 {
-                  backgroundColor: '#154212',
+                  backgroundColor: colores.primary,
                   minHeight: botonesGrandes ? 56 : 48,
                 },
-                guardado && { backgroundColor: '#2d5a27' },
+                guardado && { backgroundColor: colores.primaryContainer },
               ]}
               onPress={handleGuardarHistorial}
               activeOpacity={0.85}
@@ -305,7 +289,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
               style={[
                 styles.secondaryActionBtn,
                 {
-                  borderColor: '#154212',
+                  borderColor: colores.primary,
                   backgroundColor: colores.surfaceContainerLowest,
                   minHeight: botonesGrandes ? 56 : 48,
                 },
@@ -314,7 +298,7 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
               activeOpacity={0.85}
             >
               <ShareIcon color="#154212" size={20} />
-              <Text style={[styles.secondaryActionText, { fontSize: getScaledFont(15), color: '#154212' }]}>
+              <Text style={[styles.secondaryActionText, { fontSize: getScaledFont(15), color: colores.primary }]}>
                 Compartir con experto
               </Text>
             </TouchableOpacity>
@@ -348,23 +332,6 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    borderBottomWidth: 1,
-  },
-  backBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontFamily: 'Montserrat',
-    fontWeight: '800',
-    textAlign: 'center',
-  },
   scrollContent: {
     paddingBottom: 40,
   },
@@ -377,7 +344,7 @@ const styles = StyleSheet.create({
   placeholderImageContainer: {
     width: '100%',
     height: '100%',
-    backgroundColor: '#154212',
+    backgroundColor: Theme.colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
@@ -400,7 +367,7 @@ const styles = StyleSheet.create({
     left: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#2d5a27',
+    backgroundColor: Theme.colors.primaryContainer,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
@@ -455,19 +422,19 @@ const styles = StyleSheet.create({
   alertBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffdad6',
+    backgroundColor: Theme.colors.errorContainer,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 14,
     gap: 4,
   },
   alertBadgeText: {
-    color: '#ba1a1a',
+    color: Theme.colors.error,
     fontWeight: '800',
     fontSize: 13,
   },
   healthyBadge: {
-    backgroundColor: '#bcf0ae',
+    backgroundColor: Theme.estados.saludable.fondo,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 14,
@@ -570,7 +537,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     gap: 10,
     elevation: 3,
-    shadowColor: '#154212',
+    shadowColor: Theme.colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -595,7 +562,7 @@ const styles = StyleSheet.create({
   nonConclusiveBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fef3c7',
+    backgroundColor: Theme.estados.aviso.fondo,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,

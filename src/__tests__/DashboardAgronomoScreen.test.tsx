@@ -100,7 +100,7 @@ describe('DashboardAgronomoScreen', () => {
     });
 
     fireEvent.press(screen.getByText(/Programar visita técnica/i));
-    expect(navigation.navigate).toHaveBeenCalledWith('Visitas', { screen: 'ProgramarVisita' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Visitas', { screen: 'ProgramarVisita', initial: false });
   });
 
   it('renders error state and retries on press', async () => {

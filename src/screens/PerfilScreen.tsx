@@ -10,8 +10,7 @@ import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { 
   SyncIcon, BellIcon, PencilIcon, GridIcon, TrendUpIcon, 
   ChevronRightIcon, GearIcon, HelpCircleIcon, LogoutIcon, ChatBubbleIcon,
-  DollarIcon, CameraIcon
-} from '../components/Icons';
+  DollarIcon, CameraIcon, MapPinIcon } from '../components/Icons';
 import { ProfileSkeleton } from '../components/SkeletonLoader';
 import { CultivIALogo } from '../components/CultivIALogo';
 import { resolveMediaUrl } from '../utils/mediaUtils';
@@ -21,6 +20,9 @@ import { useAuthStore } from '../store/useAuthStore';
 import { notificacionService } from '../services/notificacionService';
 import { inicialDeNombre } from '../utils/nombres';
 
+import { TextoConIcono } from '../components/TextoConIcono';
+import { Theme } from '../constants/theme';
+
 const formatearHectareas = (valor: number) =>
   Number(valor).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 
@@ -28,7 +30,7 @@ export const PerfilScreen = ({ navigation }: any) => {
   const { perfil, loading, fetchPerfil, updateFoto, updatePerfil, logout } = usePerfilStore(
     useShallow((s) => ({ perfil: s.perfil, loading: s.loading, fetchPerfil: s.fetchPerfil, updateFoto: s.updateFoto, updatePerfil: s.updatePerfil, logout: s.logout })),
   );
-  const { escalaTexto, escalaBoton, colores, botonesGrandes } = useAccesibilidad();
+  const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
   const [refreshing, setRefreshing] = useState(false);
 
   // Estados para el Modal de Edición de Perfil
@@ -116,11 +118,11 @@ export const PerfilScreen = ({ navigation }: any) => {
       'Elige una opción para cambiar tu foto de perfil:',
       [
         {
-          text: 'Tomar Foto 📸',
+          text: 'Tomar foto',
           onPress: handleTakePhoto,
         },
         {
-          text: 'Seleccionar de Galería 🖼️',
+          text: 'Elegir de la galería',
           onPress: handleChooseFromGallery,
         },
         {
@@ -308,10 +310,10 @@ export const PerfilScreen = ({ navigation }: any) => {
           </View>
 
           {!esExperto && p.finca?.nombre ? (
-            <Text style={[styles.locationText, { fontSize: getScaledFont(14), color: colores.primary }]}>
-              📍 {p.finca.nombre}
+            <TextoConIcono Icono={MapPinIcon} style={[styles.locationText, { fontSize: getScaledFont(14), color: colores.primary }]}>
+              {p.finca.nombre}
               {p.finca.municipio || p.finca.departamento ? ` (${p.finca.municipio}${p.finca.municipio && p.finca.departamento ? ', ' : ''}${p.finca.departamento})` : ''}
-            </Text>
+            </TextoConIcono>
           ) : null}
 
           <Text style={[styles.email, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant, marginTop: 4 }]}>
@@ -806,10 +808,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#ffdad6',
+    backgroundColor: Theme.colors.errorContainer,
     marginBottom: 24,
   },
-  logoutText: { color: '#ba1a1a', fontWeight: '700' },
+  logoutText: { color: Theme.colors.error, fontWeight: '700' },
   versionLabel: { textAlign: 'center', fontWeight: '500' },
 
   // Modal Styles

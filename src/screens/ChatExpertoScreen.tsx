@@ -6,28 +6,29 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExpertosStore } from '../store/useExpertosStore';
 import { usePerfilStore } from '../store/usePerfilStore';
-import { inicialDeNombre } from '../utils/nombres';
+import { inicialDeNombre, nombreConTitulo } from '../utils/nombres';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { 
-  ArrowLeftIcon, SearchIcon, StarIcon, CameraIcon, ChevronRightIcon, WhatsAppIcon 
+  SearchIcon, StarIcon, CameraIcon, WhatsAppIcon 
 } from '../components/Icons';
 import { ExpertosListSkeleton } from '../components/SkeletonLoader';
 import { abrirWhatsApp } from '../utils/whatsapp';
 import { useShallow } from 'zustand/react/shallow';
 
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+
 export const ChatExpertoScreen = ({ route, navigation }: any) => {
-  const { expertos, especialidades, loading, fetchExpertos, fetchEspecialidades, iniciarChat } = useExpertosStore(
-    useShallow((s) => ({ expertos: s.expertos, especialidades: s.especialidades, loading: s.loading, fetchExpertos: s.fetchExpertos, fetchEspecialidades: s.fetchEspecialidades, iniciarChat: s.iniciarChat })),
+  const { expertos, especialidades, loading, fetchExpertos, fetchEspecialidades } = useExpertosStore(
+    useShallow((s) => ({ expertos: s.expertos, especialidades: s.especialidades, loading: s.loading, fetchExpertos: s.fetchExpertos, fetchEspecialidades: s.fetchEspecialidades })),
   );
   const perfil = usePerfilStore((s) => s.perfil);
-  const { escalaTexto, escalaBoton, colores, botonesGrandes } = useAccesibilidad();
+  const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
 
   const diagnosticoAdjunto = route?.params?.diagnosticoAdjunto;
 
   const [search, setSearch] = useState('');
   const [selectedSpec, setSelectedSpec] = useState('Todos');
   const [refreshing, setRefreshing] = useState(false);
-  const [menuVisible, setMenuVisible] = useState(false);
 
   // Debounced search logic locally
   useEffect(() => {
@@ -60,20 +61,20 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
     if (!telefono) {
       Alert.alert(
         'Contacto no disponible',
-        `El Ing. ${exp.nombre} no tiene un canal de contacto directo disponible en este momento. Puede consultar las preguntas frecuentes o solicitar una visita técnica.`,
+        `${nombreConTitulo(exp.nombre)} no tiene un canal de contacto directo disponible en este momento. Puede consultar las preguntas frecuentes o solicitar una visita técnica.`,
         [{ text: 'Entendido' }]
       );
       return;
     }
 
-    let msg = `Hola Ing. ${exp.nombre}, le escribo desde CultivIA solicitando asesoría técnica agronómica para mi cultivo de cacao.`;
+    let msg = `Hola ${nombreConTitulo(exp.nombre)}, le escribo desde CultivIA solicitando asesoría técnica agronómica para mi cultivo de cacao.`;
     if (diagnosticoAdjunto?.enfermedadDetectada) {
       msg += ` En mi última evaluación se detectó posible ${diagnosticoAdjunto.enfermedadDetectada}.`;
     }
 
     Alert.alert(
       'Confirmar contacto externo',
-      `¿Desea abrir WhatsApp para contactar al Ing. ${exp.nombre} al número ${telefono}?`,
+      `¿Desea abrir WhatsApp para contactar a ${nombreConTitulo(exp.nombre)} al número ${telefono}?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         { 
@@ -91,18 +92,11 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" 
-          style={[styles.headerBtn, { backgroundColor: colores.surfaceContainer }]}
-          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Inicio')}
-          accessibilityLabel="Volver a la pantalla anterior"
-        >
-          <ArrowLeftIcon color={colores.primary} size={22} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
-          Asesoría Técnica
-        </Text>
-        {perfil?.fotoPerfil ? (
+      <EncabezadoPantalla
+        titulo="Asesoría Técnica"
+        onVolver={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Inicio')}
+        etiquetaVolver="Volver a la pantalla anterior"
+        derecha={perfil?.fotoPerfil ? (
           <Image source={{ uri: perfil.fotoPerfil }} style={styles.headerAvatar} />
         ) : (
           <View style={[styles.headerAvatarPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
@@ -111,7 +105,7 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
             </Text>
           </View>
         )}
-      </View>
+      />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -242,7 +236,7 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
                         }
                       ]}
                       onPress={() => handleStartChat(exp)}
-                      accessibilityLabel={`Contactar al Ing. ${exp.nombre} por WhatsApp`}
+                      accessibilityLabel={`Contactar a ${nombreConTitulo(exp.nombre)} por WhatsApp`}
                     >
                       <WhatsAppIcon color="#ffffff" size={16} />
                       <Text 
@@ -288,21 +282,6 @@ export const ChatExpertoScreen = ({ route, navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  headerBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: { fontWeight: '700' },
   headerAvatar: { width: 36, height: 36, borderRadius: 18 },
   headerAvatarPlaceholder: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   avatarLetter: { fontWeight: '700' },

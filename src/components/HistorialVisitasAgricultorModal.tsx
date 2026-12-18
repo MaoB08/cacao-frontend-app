@@ -8,8 +8,7 @@ import {
   FlatList,
   ActivityIndicator,
   RefreshControl,
-  ScrollView,
-} from 'react-native';
+  } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { Theme } from '../constants/theme';
@@ -20,11 +19,12 @@ import {
   MapPinIcon,
   ClockIcon,
   LeafIcon,
-  CheckIcon,
   AlertTriangleIcon,
 } from './Icons';
 import { agricultorVisitaService } from '../services/agricultorVisitaService';
-import { VisitaAgricultorResumen, EstadoVisita } from '../types/visita';
+import { VisitaAgricultorResumen } from '../types/visita';
+
+import { estiloEstadoVisita } from '../utils/estadoVisita';
 
 interface HistorialVisitasAgricultorModalProps {
   visible: boolean;
@@ -83,23 +83,9 @@ export const HistorialVisitasAgricultorModal = ({
     return true;
   });
 
-  const getBadgeStyle = (estado: EstadoVisita) => {
-    switch (estado) {
-      case 'PROGRAMADA':
-        return { bg: '#e0f2fe', text: '#0369a1', label: 'Programada' };
-      case 'EN_CURSO':
-        return { bg: '#fef3c7', text: '#b45309', label: 'En Curso' };
-      case 'COMPLETADA':
-        return { bg: '#bcf0ae', text: '#154212', label: 'Completada' };
-      case 'CANCELADA':
-        return { bg: '#fee2e2', text: '#b91c1c', label: 'Cancelada' };
-      default:
-        return { bg: colores.surfaceContainer, text: colores.onSurfaceVariant, label: estado };
-    }
-  };
 
   const renderItem = ({ item }: { item: VisitaAgricultorResumen }) => {
-    const badge = getBadgeStyle(item.estado);
+    const badge = estiloEstadoVisita(item.estado);
     const fecha = new Date(item.fechaProgramada);
     const fechaStr = fecha.toLocaleDateString('es-CO', {
       weekday: 'short',
@@ -178,7 +164,7 @@ export const HistorialVisitasAgricultorModal = ({
           >
             <View style={styles.recHeader}>
               <LeafIcon color="#154212" size={18} />
-              <Text style={[styles.recTitle, { fontSize: getScaledFont(13), color: '#154212' }]}>
+              <Text style={[styles.recTitle, { fontSize: getScaledFont(13), color: colores.primary }]}>
                 Recomendaciones del Agrónomo
               </Text>
             </View>
@@ -193,7 +179,7 @@ export const HistorialVisitasAgricultorModal = ({
                 </Text>
                 {item.plantasEnfermas != null && (
                   <Text style={[styles.plantasText, { fontSize: getScaledFont(12), color: '#496043' }]}>
-                    Afectadas: <Text style={{ fontWeight: '700', color: item.plantasEnfermas > 0 ? '#b91c1c' : '#154212' }}>{item.plantasEnfermas}</Text>
+                    Afectadas: <Text style={{ fontWeight: '700', color: item.plantasEnfermas > 0 ? Theme.estados.peligro.texto : colores.primary }}>{item.plantasEnfermas}</Text>
                   </Text>
                 )}
               </View>

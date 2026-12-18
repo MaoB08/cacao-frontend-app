@@ -123,7 +123,7 @@ export const fetchCacaoPrices = async (): Promise<CacaoPriceData> => {
 
     return FALLBACK_PRICE_DATA;
   } catch (error) {
-    console.log('Usando datos locales de referencia para el precio del cacao:', error);
+    console.warn('Usando datos locales de referencia para el precio del cacao:', error);
     return FALLBACK_PRICE_DATA;
   }
 };

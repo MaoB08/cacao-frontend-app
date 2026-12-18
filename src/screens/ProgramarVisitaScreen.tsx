@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
-  Platform,
   AccessibilityInfo,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,17 +16,13 @@ import { agronomoService } from '../services/agronomoService';
 import { visitaService } from '../services/visitaService';
 import { FincaAgronomo, LoteResumen, CrearVisitaRequest } from '../types/visita';
 import { Theme } from '../constants/theme';
-import {
-  ArrowLeftIcon,
-  SearchIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  AlertTriangleIcon,
-} from '../components/Icons';
+import { AlertTriangleIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, MapPinIcon, SearchIcon } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { CampoFecha, CampoHora } from '../components/SelectorFechaHora';
 import { aFechaStr, formatearFechaLarga, formatearHora } from '../utils/calendario';
+
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { TextoConIcono } from '../components/TextoConIcono';
 
 type ErroresForm = { finca?: string; fechaHora?: string; motivo?: string };
 
@@ -84,7 +79,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
       setLoadingFincas(true);
       const res = await agronomoService.getFincasAsignadas(query, 0, 30);
       setFincas(res.content || []);
-    } catch (e: any) {
+    } catch {
       Alert.alert('Error', 'No se pudieron cargar las fincas autorizadas');
     } finally {
       setLoadingFincas(false);
@@ -201,29 +196,15 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
       style={[styles.container, { backgroundColor: colores.background }]}
     >
       {/* Top Header */}
-      <View style={styles.topHeader}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          accessibilityRole="button"
-          accessibilityLabel="Volver a la pantalla anterior"
-        >
-          <ArrowLeftIcon color={colores.primary} size={22} />
-        </TouchableOpacity>
-        <Text
-          style={[
-            styles.headerTitle,
-            { fontSize: getScaledFont(18), color: colores.primary },
-          ]}
-        >
-          Programar Visita Técnica
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <EncabezadoPantalla
+        titulo="Programar Visita Técnica"
+        onVolver={() => navigation.goBack()}
+        etiquetaVolver="Volver a la pantalla anterior"
+      />
 
       <ScrollView contentContainerStyle={styles.scroll}>
         {errorGlobal && (
-          <View style={[styles.errorBanner, { backgroundColor: '#fee2e2', borderColor: '#fca5a5' }]}>
+          <View style={[styles.errorBanner, { backgroundColor: Theme.estados.peligro.fondo, borderColor: '#fca5a5' }]}>
             <AlertTriangleIcon color="#b91c1c" size={20} />
             <Text style={[styles.errorBannerText, { fontSize: getScaledFont(13), color: '#991b1b' }]}>
               {errorGlobal}
@@ -268,14 +249,14 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
                   >
                     {fincaSeleccionada.nombre}
                   </Text>
-                  <Text
+                  <TextoConIcono Icono={MapPinIcon}
                     style={[
                       styles.selectSubvalue,
                       { fontSize: getScaledFont(12), color: colores.onSurfaceVariant },
                     ]}
                   >
-                    📍 {fincaSeleccionada.municipio}, {fincaSeleccionada.departamento}
-                  </Text>
+                    {fincaSeleccionada.municipio}, {fincaSeleccionada.departamento}
+                  </TextoConIcono>
                 </>
               ) : (
                 <Text
@@ -557,7 +538,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
                 onPress={() => setModalFincasVisible(false)}
                 style={styles.modalCloseBtn}
               >
-                <Text style={{ fontSize: 18, color: colores.outline }}>✕</Text>
+                <CloseIcon color={colores.outline} size={20} />
               </TouchableOpacity>
             </View>
 
@@ -624,14 +605,14 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
                       >
                         {f.nombre}
                       </Text>
-                      <Text
+                      <TextoConIcono Icono={MapPinIcon}
                         style={[
                           styles.fincaModalMeta,
                           { fontSize: getScaledFont(13), color: colores.onSurfaceVariant },
                         ]}
                       >
-                        📍 {f.municipio}, {f.departamento} • {f.totalLotes} lotes
-                      </Text>
+                        {f.municipio}, {f.departamento} • {f.totalLotes} lotes
+                      </TextoConIcono>
                     </View>
                     <ChevronRightIcon
                       color={colores.primary}
@@ -667,7 +648,7 @@ export const ProgramarVisitaScreen = ({ navigation, route }: any) => {
                 onPress={() => setModalLotesVisible(false)}
                 style={styles.modalCloseBtn}
               >
-                <Text style={{ fontSize: 18, color: colores.outline }}>✕</Text>
+                <CloseIcon color={colores.outline} size={20} />
               </TouchableOpacity>
             </View>
 
@@ -751,25 +732,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  backButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontWeight: '800',
-  },
   scroll: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Theme.spacing.marginMobile,
     paddingBottom: 40,
   },
   errorBanner: {
@@ -810,22 +774,6 @@ const styles = StyleSheet.create({
   selectPlaceholder: {
     fontStyle: 'italic',
   },
-  dateTimeRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    borderRadius: Theme.roundness.md,
-    borderWidth: 1,
-  },
-  textInput: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-  },
   duracionesRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -853,7 +801,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderRadius: Theme.roundness.md,
     marginTop: 10,
-    shadowColor: '#154212',
+    shadowColor: Theme.colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

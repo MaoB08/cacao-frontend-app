@@ -7,11 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { usePerfilStore } from '../store/usePerfilStore';
-import { ChevronLeftIcon, BellIcon, ShieldIcon, CalendarIcon, AlertTriangleIcon } from '../components/Icons';
+import { BellIcon, ShieldIcon, CalendarIcon, AlertTriangleIcon } from '../components/Icons';
 import { useShallow } from 'zustand/react/shallow';
 import { notificacionService } from '../services/notificacionService';
 import { Notificacion, TipoNotificacion } from '../types/notificacion';
 import { fechaRelativa } from '../utils/fechaRelativa';
+
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { Theme } from '../constants/theme';
 
 const PAGE_SIZE = 20;
 
@@ -24,7 +27,7 @@ const CATEGORIA: Record<TipoNotificacion, 'alerta' | 'visita'> = {
 };
 
 export const NotificacionesScreen = ({ navigation }: any) => {
-  const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
+  const { escalaTexto, colores } = useAccesibilidad();
   const { perfil, updatePerfil } = usePerfilStore(
     useShallow((s) => ({ perfil: s.perfil, updatePerfil: s.updatePerfil })),
   );
@@ -163,8 +166,8 @@ export const NotificacionesScreen = ({ navigation }: any) => {
         <Switch
           value={perfil?.notificacionesActivas ?? true}
           onValueChange={handleToggleNotificaciones}
-          thumbColor={colores.primary}
-          trackColor={{ false: '#ccc', true: colores.primaryContainer }}
+          thumbColor={(perfil?.notificacionesActivas ?? true) ? '#ffffff' : '#f4f3f4'}
+          trackColor={{ false: '#dcdcdc', true: colores.primary }}
           accessibilityLabel="Recibir notificaciones"
         />
       </View>
@@ -217,31 +220,11 @@ export const NotificacionesScreen = ({ navigation }: any) => {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={[
-            styles.backBtn,
-            {
-              backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 56 : 48,
-              width: botonesGrandes ? 56 : 48,
-              borderRadius: botonesGrandes ? 28 : 24,
-            },
-          ]}
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel="Volver a la pantalla anterior"
-        >
-          <ChevronLeftIcon color={colores.primary} size={24} />
-        </TouchableOpacity>
-        <Text
-          style={[styles.title, { fontSize: getScaledFont(18), color: colores.onSurface }]}
-          accessibilityRole="header"
-        >
-          Notificaciones
-        </Text>
-        <View style={{ width: 48 }} />
-      </View>
+      <EncabezadoPantalla
+        titulo="Notificaciones"
+        onVolver={() => navigation.goBack()}
+        etiquetaVolver="Volver a la pantalla anterior"
+      />
 
       <FlatList
         data={notificaciones}
@@ -267,16 +250,7 @@ export const NotificacionesScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  backBtn: { alignItems: 'center', justifyContent: 'center' },
-  title: { fontWeight: '700' },
-  scrollContent: { padding: 20, paddingBottom: 40, flexGrow: 1 },
+  scrollContent: { paddingHorizontal: Theme.spacing.marginMobile, paddingTop: 20, paddingBottom: 40, flexGrow: 1 },
   configCard: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -62,7 +62,7 @@ export const useDiagnosticoStore = create<DiagnosticoState>((set, get) => ({
         historial: [saved, ...state.historial.filter((h) => h.id !== saved.id)],
       }));
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   },
@@ -71,7 +71,7 @@ export const useDiagnosticoStore = create<DiagnosticoState>((set, get) => ({
     try {
       const list = await diagnosticoService.obtenerHistorial();
       set({ historial: list });
-    } catch (e) {
+    } catch {
       // Mantener historial local si falla la consulta remota
     }
   },

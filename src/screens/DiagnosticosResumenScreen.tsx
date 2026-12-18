@@ -16,12 +16,14 @@ import { diagnosticoService } from '../services/diagnosticoService';
 import { DiagnosticoResult } from '../types/diagnostico';
 import { getAuthorizedImageSource } from '../utils/mediaUtils';
 import {
-  ChevronLeftIcon,
   CameraIcon,
   ShieldIcon,
   AlertTriangleIcon,
   CheckIcon,
 } from '../components/Icons';
+
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { Theme } from '../constants/theme';
 
 export const DiagnosticosResumenScreen = ({ navigation }: any) => {
   const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
@@ -81,7 +83,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
             borderColor: isNoConcluyente
               ? '#f57c00'
               : isSana
-              ? '#2e7d32'
+              ? Theme.estados.exito.texto
               : '#c62828',
           },
         ]}
@@ -119,7 +121,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
                     color: isNoConcluyente
                       ? '#f57c00'
                       : isSana
-                      ? '#2e7d32'
+                      ? Theme.estados.exito.texto
                       : '#c62828',
                   },
                 ]}
@@ -161,41 +163,28 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button"
-          style={[
-            styles.backBtn,
-            {
-              backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 56 : 48,
-              width: botonesGrandes ? 56 : 48,
-              borderRadius: botonesGrandes ? 28 : 24,
-            },
-          ]}
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Inicio'))}
-          accessibilityLabel="Volver a inicio"
-        >
-          <ChevronLeftIcon color={colores.primary} size={24} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
-          Historial de Diagnósticos
-        </Text>
-        <TouchableOpacity accessibilityRole="button"
-          style={[
-            styles.scanBtn,
-            {
-              backgroundColor: colores.primary,
-              height: botonesGrandes ? 56 : 48,
-              width: botonesGrandes ? 56 : 48,
-              borderRadius: botonesGrandes ? 28 : 24,
-            },
-          ]}
-          onPress={() => navigation.navigate('Camara')}
-          accessibilityLabel="Escanear nueva mazorca"
-        >
-          <CameraIcon color="#ffffff" size={20} />
-        </TouchableOpacity>
-      </View>
+      <EncabezadoPantalla
+        titulo="Historial de Diagnósticos"
+        onVolver={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Inicio'))}
+        etiquetaVolver="Volver a inicio"
+        derecha={
+          <TouchableOpacity accessibilityRole="button"
+            style={[
+              styles.scanBtn,
+              {
+                backgroundColor: colores.primary,
+                height: botonesGrandes ? 56 : 48,
+                width: botonesGrandes ? 56 : 48,
+                borderRadius: botonesGrandes ? 28 : 24,
+              },
+            ]}
+            onPress={() => navigation.navigate('Camara')}
+            accessibilityLabel="Escanear nueva mazorca"
+          >
+            <CameraIcon color="#ffffff" size={20} />
+          </TouchableOpacity>
+        }
+      />
 
       {/* Contenido principal */}
       {loading ? (
@@ -261,24 +250,12 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  backBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   scanBtn: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontWeight: '700' },
   listContent: {
-    padding: 16,
+    paddingHorizontal: Theme.spacing.marginMobile, paddingTop: 16,
     paddingBottom: 40,
   },
   centerContainer: {

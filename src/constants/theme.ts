@@ -20,6 +20,19 @@ export const Theme = {
     errorContainer: '#ffdad6',
     success: '#10b981', // Emerald Success
   },
+  // Insignias e indicadores de estado (fondo + texto con contraste AA).
+  estados: {
+    info: { fondo: '#e0f2fe', texto: '#0369a1' },
+    aviso: { fondo: '#fef3c7', texto: '#b45309' },
+    exito: { fondo: '#dcfce7', texto: '#15803d' },
+    peligro: { fondo: '#fee2e2', texto: '#b91c1c' },
+    especial: { fondo: '#f3e8ff', texto: '#7e22ce' },
+    neutro: { fondo: '#f3f4f6', texto: '#4b5563' },
+    // Severidad de diagnósticos
+    severidadMedia: { fondo: '#ffddb8', texto: '#724700' },
+    severidadBaja: { fondo: '#e8f5e9', texto: '#2e7d32' },
+    saludable: { fondo: '#bcf0ae', texto: '#154212' },
+  },
   roundness: {
     sm: 8,
     default: 16,

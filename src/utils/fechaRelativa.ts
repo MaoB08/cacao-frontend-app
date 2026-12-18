@@ -23,3 +23,14 @@ export function fechaRelativa(iso: string, ahora: Date = new Date()): string {
   if (dias < 7) return `Hace ${dias} días`;
   return fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** Duración legible a partir de minutos: "45 min", "2 h 5 min", "3 d 4 h". */
+export function duracionLegible(minutos: number): string {
+  const total = Math.max(0, Math.floor(minutos));
+  const dias = Math.floor(total / 1440);
+  const horas = Math.floor((total % 1440) / 60);
+  const min = total % 60;
+  if (dias > 0) return horas > 0 ? `${dias} d ${horas} h` : `${dias} d`;
+  if (horas > 0) return min > 0 ? `${horas} h ${min} min` : `${horas} h`;
+  return `${min} min`;
+}

@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   Image,
-  TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +13,10 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { InspeccionDetalle, getColorEnfermedad } from '../../types/geo';
 import { inspeccionService } from '../../services/inspeccionService';
 import { useAccesibilidad } from '../../contexts/AccesibilidadContext';
+
+import { EncabezadoPantalla } from '../../components/EncabezadoPantalla';
+import { ActivityIcon, CalendarIcon, ChatBubbleIcon, LeafIcon } from '../../components/Icons';
+import { TextoConIcono } from '../../components/TextoConIcono';
 
 /**
  * Detalle completo de una inspección de campo con todas sus
@@ -54,27 +57,22 @@ export const DetalleInspeccionScreen = () => {
   return (
     <View style={[styles.container, { backgroundColor: colores.background, paddingTop: insets.top }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver" onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={[styles.backIcon, { color: colores.onSurface }]}>←</Text>
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: colores.onSurface, fontSize: 18 * escalaTexto }]}>
-          Detalle de inspección
-        </Text>
-        <View style={{ width: 48 }} />
-      </View>
+      <EncabezadoPantalla
+        titulo="Detalle de inspección"
+        onVolver={() => navigation.goBack()}
+      />
 
       <ScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Info general */}
         <View style={[styles.infoCard, { backgroundColor: colores.surfaceContainerLowest }]}>
-          <Text style={[styles.infoDate, { color: colores.onSurface, fontSize: 16 * escalaTexto }]}>
-            📅 {new Date(inspeccion.fechaInspeccion).toLocaleDateString('es-CO', {
+          <TextoConIcono Icono={CalendarIcon} style={[styles.infoDate, { color: colores.onSurface, fontSize: 16 * escalaTexto }]}>
+            {new Date(inspeccion.fechaInspeccion).toLocaleDateString('es-CO', {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
               year: 'numeric',
             })}
-          </Text>
+          </TextoConIcono>
 
           <View style={styles.infoRow}>
             <Text style={[styles.infoLabel, { color: colores.onSurfaceVariant, fontSize: 13 * escalaTexto }]}>
@@ -123,9 +121,9 @@ export const DetalleInspeccionScreen = () => {
         {/* Observaciones */}
         {inspeccion.observaciones && (
           <View style={[styles.observacionesCard, { backgroundColor: colores.surfaceContainerLowest }]}>
-            <Text style={[styles.sectionTitle, { color: colores.onSurface, fontSize: 14 * escalaTexto }]}>
-              💬 Observaciones
-            </Text>
+            <TextoConIcono Icono={ChatBubbleIcon} style={[styles.sectionTitle, { color: colores.onSurface, fontSize: 14 * escalaTexto }]}>
+              Observaciones
+            </TextoConIcono>
             <Text style={[styles.observacionesText, { color: colores.onSurfaceVariant, fontSize: 13 * escalaTexto }]}>
               {inspeccion.observaciones}
             </Text>
@@ -133,13 +131,13 @@ export const DetalleInspeccionScreen = () => {
         )}
 
         {/* Detecciones */}
-        <Text style={[styles.sectionTitle, { color: colores.onSurface, fontSize: 15 * escalaTexto, marginLeft: 24, marginTop: 20 }]}>
-          🦠 Enfermedades detectadas ({inspeccion.detecciones.length})
-        </Text>
+        <TextoConIcono Icono={ActivityIcon} style={[styles.sectionTitle, { color: colores.onSurface, fontSize: 15 * escalaTexto, marginLeft: 24, marginTop: 20 }]}>
+          Enfermedades detectadas ({inspeccion.detecciones.length})
+        </TextoConIcono>
 
         {inspeccion.detecciones.length === 0 ? (
           <View style={[styles.emptyDetecciones, { backgroundColor: colores.surfaceContainerLowest }]}>
-            <Text style={{ fontSize: 30 }}>🌿</Text>
+            <LeafIcon color={colores.primary} size={30} />
             <Text style={[styles.emptyText, { color: colores.onSurfaceVariant, fontSize: 13 * escalaTexto }]}>
               No se detectaron enfermedades en esta inspección
             </Text>
@@ -195,26 +193,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-  },
-  backButton: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIcon: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  title: {
-    fontWeight: '700',
   },
   scrollContent: {
     flex: 1,

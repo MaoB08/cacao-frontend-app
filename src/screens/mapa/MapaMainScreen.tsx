@@ -17,9 +17,10 @@ import { useLotes } from '../../hooks/useLotes';
 import { LoteBottomSheet } from '../../components/mapa/LoteBottomSheet';
 import { MapTypeSelector, MapType } from '../../components/mapa/MapTypeSelector';
 import { getColorEnfermedad } from '../../types/geo';
-import { calcularCentroide, calcularBoundingBox } from '../../utils/geoUtils';
+import { calcularCentroide } from '../../utils/geoUtils';
 import { useAccesibilidad } from '../../contexts/AccesibilidadContext';
-import { Theme } from '../../constants/theme';
+
+import { LeafIcon, MapPinIcon } from '../../components/Icons';
 
 /**
  * Pantalla principal del módulo de Mapas.
@@ -290,7 +291,7 @@ export const MapaMainScreen = () => {
         accessibilityRole="button"
         accessibilityLabel="Centrar el mapa en mi ubicación"
       >
-        <Text style={{ fontSize: 20 }} importantForAccessibility="no">📍</Text>
+        <MapPinIcon color={colores.primary} size={22} />
       </TouchableOpacity>
 
       {/* FAB: Crear lote */}
@@ -376,7 +377,7 @@ export const MapaMainScreen = () => {
       {!cargando && lotes.length === 0 && !error && (
         <View style={[styles.emptyState, { top: 120 }]}>
           <View style={[styles.emptyCard, { backgroundColor: colores.surfaceContainerLowest }]}>
-            <Text style={{ fontSize: 40 }}>🌱</Text>
+            <LeafIcon color={colores.primary} size={40} />
             <Text style={[styles.emptyTitle, { color: colores.onSurface, fontSize: 16 * escalaTexto }]}>
               Sin lotes registrados
             </Text>

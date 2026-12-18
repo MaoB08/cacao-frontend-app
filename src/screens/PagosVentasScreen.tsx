@@ -14,16 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { safeStorage } from '../utils/safeStorage';
 import { api } from '../services/api';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
-import {
-  ChevronLeftIcon,
-  DollarIcon,
-  TrendUpIcon,
-  CheckIcon,
-  SyncIcon,
-  MapPinIcon,
-  HelpCircleIcon,
-} from '../components/Icons';
+import { CheckIcon, ClipboardIcon, DollarIcon, HelpCircleIcon, MapPinIcon, SparklesIcon, SyncIcon, TrendUpIcon, UsersIcon } from '../components/Icons';
 import { fetchCacaoPrices, CacaoPriceData } from '../services/cacaoPriceService';
+
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
+import { TextoConIcono } from '../components/TextoConIcono';
+import { Theme } from '../constants/theme';
 
 interface VentaRegistrada {
   id: string;
@@ -87,8 +83,8 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
         await safeStorage.setItem(STORAGE_KEY_VENTAS, JSON.stringify(backendVentas));
         return;
       }
-    } catch (e) {
-      console.log('Backend offline o no autenticado, cargando historial de ventas desde safeStorage');
+    } catch {
+      console.warn('Backend offline o no autenticado, cargando historial de ventas desde safeStorage');
     }
 
     try {
@@ -251,10 +247,12 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        {muestraVolver ? (
-          <TouchableOpacity accessibilityRole="button"
+      <EncabezadoPantalla
+        titulo="Pagos y Ventas de Cacao"
+        onVolver={muestraVolver ? () => navigation.goBack() : undefined}
+        derecha={
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[
               styles.backBtn,
               {
@@ -264,33 +262,13 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
                 borderRadius: botonesGrandes ? 28 : 24,
               },
             ]}
-            onPress={() => navigation.goBack()}
-            accessibilityLabel="Volver"
+            onPress={loadMarketPrices}
+            accessibilityLabel="Actualizar precios"
           >
-            <ChevronLeftIcon color={colores.primary} size={24} />
+            <SyncIcon color={colores.primary} size={20} />
           </TouchableOpacity>
-        ) : (
-          <View style={{ width: botonesGrandes ? 56 : 48 }} />
-        )}
-        <Text style={[styles.title, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
-          Pagos y Ventas de Cacao
-        </Text>
-        <TouchableOpacity accessibilityRole="button"
-          style={[
-            styles.backBtn,
-            {
-              backgroundColor: colores.surfaceContainer,
-              height: botonesGrandes ? 56 : 48,
-              width: botonesGrandes ? 56 : 48,
-              borderRadius: botonesGrandes ? 28 : 24,
-            },
-          ]}
-          onPress={loadMarketPrices}
-          accessibilityLabel="Actualizar precios"
-        >
-          <SyncIcon color={colores.primary} size={20} />
-        </TouchableOpacity>
-      </View>
+        }
+      />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -378,25 +356,30 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
 
             {/* Gráfica / Tendencia Visual de los Últimos 30 días */}
             <View style={[styles.card, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
-              <Text style={[styles.chartTitle, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
-                📈 Tendencia del Precio en el Último Mes
-              </Text>
+              <TextoConIcono Icono={TrendUpIcon} style={[styles.chartTitle, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
+                Tendencia del Precio en el Último Mes
+              </TextoConIcono>
               <View
                 style={styles.chartBarsContainer}
                 accessible
                 accessibilityRole="image"
                 accessibilityLabel={resumenGrafico}
               >
-                {priceData?.historico30Dias.map((item) => {
+                {priceData?.historico30Dias.map((item, indice) => {
                   // Escala entre el mínimo y el máximo del periodo: si se mide desde cero,
                   // variaciones de unos cientos de pesos dejan todas las barras iguales.
                   const rango = maxHistorico - minHistorico;
                   const heightPct = rango > 0 ? Math.round(15 + ((item.precioKg - minHistorico) / rango) * 85) : 60;
                   const isMax = item.precioKg === maxHistorico;
+                  // Con texto grande no caben todas las etiquetas: se muestran alternadas,
+                  // en fase con la del máximo para que esta siempre se vea.
+                  const indiceMax = priceData.historico30Dias.findIndex((h) => h.precioKg === maxHistorico);
+                  const verEtiqueta = escalaTexto <= 1 || (indice - indiceMax) % 2 === 0;
+                  const opacity = verEtiqueta ? 1 : 0;
 
                   return (
                     <View key={item.fecha} style={styles.chartBarCol}>
-                      <Text style={[styles.chartBarPrice, { fontSize: getScaledFont(9), color: isMax ? '#2e7d32' : colores.outline }]}>
+                      <Text numberOfLines={1} style={[styles.chartBarPrice, styles.chartEtiqueta, { opacity, fontSize: getScaledFont(9), color: isMax ? Theme.estados.exito.texto : colores.outline }]}>
                         ${(item.precioKg / 1000).toFixed(1)}k
                       </Text>
                       <View style={styles.chartBarTrack}>
@@ -405,12 +388,12 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
                             styles.chartBarFill,
                             {
                               height: `${heightPct}%`,
-                              backgroundColor: isMax ? '#2e7d32' : colores.primary,
+                              backgroundColor: isMax ? Theme.estados.exito.texto : colores.primary,
                             },
                           ]}
                         />
                       </View>
-                      <Text style={[styles.chartBarLabel, { fontSize: getScaledFont(10), color: colores.onSurfaceVariant }]}>
+                      <Text numberOfLines={1} style={[styles.chartBarLabel, styles.chartEtiqueta, { opacity, fontSize: getScaledFont(10), color: colores.onSurfaceVariant }]}>
                         {item.diaNombre}
                       </Text>
                     </View>
@@ -431,9 +414,9 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
         {/* SECCIÓN 2: CALCULADORA INTERACTIVA DE INGRESO */}
         {/* ======================================================== */}
         <View style={[styles.sectionHeader, { marginTop: 24 }]}>
-          <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
-            🧮 Calculadora Estimada de Venta
-          </Text>
+          <TextoConIcono Icono={DollarIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
+            Calculadora Estimada de Venta
+          </TextoConIcono>
         </View>
 
         <View style={[styles.card, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}>
@@ -573,9 +556,9 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
         {ventasGuardadas.length > 0 && (
           <View style={{ marginTop: 24 }}>
             <View style={[styles.sectionHeader, { justifyContent: 'space-between' }]}>
-              <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
-                📋 Mis Ventas Registradas ({ventasGuardadas.length})
-              </Text>
+              <TextoConIcono Icono={ClipboardIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
+                Mis Ventas Registradas ({ventasGuardadas.length})
+              </TextoConIcono>
               <TouchableOpacity accessibilityRole="button" onPress={handleBorrarHistorial}>
                 <Text style={{ fontSize: getScaledFont(12), color: colores.error, fontWeight: '600' }}>Limpiar</Text>
               </TouchableOpacity>
@@ -608,9 +591,9 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
         {/* SECCIÓN 4: PUNTOS DE ACOPIO Y COMPRADORES AUTORIZADOS */}
         {/* ======================================================== */}
         <View style={[styles.sectionHeader, { marginTop: 24 }]}>
-          <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
-            🏢 Canales de Comercialización (Referencia)
-          </Text>
+          <TextoConIcono Icono={UsersIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
+            Canales de Comercialización (Referencia)
+          </TextoConIcono>
         </View>
 
         <View style={{ gap: 10 }}>
@@ -658,9 +641,9 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
         {/* SECCIÓN 5: CONSEJOS DE COMERCIALIZACIÓN */}
         {/* ======================================================== */}
         <View style={[styles.sectionHeader, { marginTop: 24 }]}>
-          <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
-            💡 Consejos para la Venta
-          </Text>
+          <TextoConIcono Icono={SparklesIcon} colorIcono={colores.primary} style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
+            Consejos para la Venta
+          </TextoConIcono>
         </View>
 
         <View style={[styles.card, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant, marginBottom: 40 }]}>
@@ -684,19 +667,9 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
   backBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  title: {
-    fontWeight: '700',
   },
   scroll: {
     paddingHorizontal: 24,
@@ -780,7 +753,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#e8f5e9',
+    backgroundColor: Theme.estados.severidadBaja.fondo,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -800,7 +773,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    height: 120,
+    minHeight: 120,
     paddingTop: 10,
   },
   chartBarCol: {
@@ -810,6 +783,11 @@ const styles = StyleSheet.create({
   chartBarPrice: {
     fontWeight: '700',
     marginBottom: 4,
+  },
+  // Más ancha que la columna para que el texto no se parta en dos líneas
+  chartEtiqueta: {
+    width: 56,
+    textAlign: 'center',
   },
   chartBarTrack: {
     width: 14,

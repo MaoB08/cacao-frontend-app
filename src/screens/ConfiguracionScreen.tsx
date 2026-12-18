@@ -3,9 +3,10 @@ import { StyleSheet, Text, View, TouchableOpacity, Switch, ScrollView } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad, TamanoTextoType } from '../contexts/AccesibilidadContext';
 import { usePerfilStore } from '../store/usePerfilStore';
-import { ChevronLeftIcon } from '../components/Icons';
 import { Toast } from '../components/Toast';
 import { useShallow } from 'zustand/react/shallow';
+
+import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
 
 export const ConfiguracionScreen = ({ navigation }: any) => {
   const {
@@ -50,18 +51,10 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colores.background }]}>
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Volver" 
-          style={[styles.backBtn, { backgroundColor: colores.surfaceContainer }]} 
-          onPress={() => navigation.goBack()}
-        >
-          <ChevronLeftIcon color={colores.primary} size={24} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { fontSize: getScaledFont(18), color: colores.onSurface }]}>
-          Configuración
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <EncabezadoPantalla
+        titulo="Configuración"
+        onVolver={() => navigation.goBack()}
+      />
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.secondary, marginTop: 12 }]}>
@@ -193,21 +186,6 @@ export const ConfiguracionScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  backBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontWeight: '700' },
   scroll: { paddingHorizontal: 24, paddingBottom: 40 },
   sectionTitle: { fontWeight: '700', marginBottom: 4 },
   sectionDesc: { marginBottom: 16, lineHeight: 18 },

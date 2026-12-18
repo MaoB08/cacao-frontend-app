@@ -18,11 +18,13 @@ import {
   CameraIcon,
   ImageIcon,
   SparklesIcon,
-  CacaoIcon,
   CheckIcon,
 } from '../components/Icons';
 import { CultivIALogo } from '../components/CultivIALogo';
 import { useShallow } from 'zustand/react/shallow';
+
+import { TextoConIcono } from '../components/TextoConIcono';
+import { Theme } from '../constants/theme';
 
 export const CamaraScreen = ({ navigation, route }: any) => {
   const visitaId = route?.params?.visitaId;
@@ -111,6 +113,7 @@ export const CamaraScreen = ({ navigation, route }: any) => {
             onPress: () => {
               navigation.navigate('Visitas', {
                 screen: 'VisitaEnCurso',
+                initial: false,
                 params: { visitaId },
               });
             },
@@ -142,9 +145,9 @@ export const CamaraScreen = ({ navigation, route }: any) => {
         {/* Banner de contexto de visita técnica */}
         {visitaId && (
           <View style={styles.visitaBanner}>
-            <Text style={[styles.visitaBannerTitle, { fontSize: getScaledFont(14) }]}>
-              📸 Modo Visita Técnica Activa
-            </Text>
+            <TextoConIcono Icono={CameraIcon} style={[styles.visitaBannerTitle, { fontSize: getScaledFont(14) }]}>
+              Modo Visita Técnica Activa
+            </TextoConIcono>
             <Text style={[styles.visitaBannerSub, { fontSize: getScaledFont(12) }]}>
               Las fotografías que captures se pueden vincular directamente al informe de campo de esta visita.
             </Text>
@@ -237,7 +240,7 @@ export const CamaraScreen = ({ navigation, route }: any) => {
             style={[
               styles.actionSubmitBtn,
               {
-                backgroundColor: '#15803d',
+                backgroundColor: Theme.estados.exito.texto,
                 minHeight: botonesGrandes ? 60 : 54,
                 marginBottom: 12,
               },
@@ -295,7 +298,7 @@ const styles = StyleSheet.create({
   },
   visitaBannerTitle: {
     fontWeight: '700',
-    color: '#15803d',
+    color: Theme.estados.exito.texto,
   },
   visitaBannerSub: {
     marginTop: 2,
@@ -437,7 +440,7 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#1b1d0e',
+    color: Theme.colors.onSurface,
   },
   actionSubmitBtn: {
     flexDirection: 'row',
@@ -446,7 +449,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     gap: 10,
     elevation: 4,
-    shadowColor: '#154212',
+    shadowColor: Theme.colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

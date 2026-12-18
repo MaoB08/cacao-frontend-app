@@ -46,7 +46,7 @@ export const abrirWhatsApp = async (
       // Intento directo en caso de que canOpenURL devuelva false en algunos Android modernos sin queries en manifest
       await Linking.openURL(url);
     }
-  } catch (error) {
+  } catch {
     Alert.alert(
       'No se pudo abrir WhatsApp',
       `¿Deseas realizar una llamada telefónica convencional al número ${telefono}?`,
@@ -72,7 +72,7 @@ export const llamarTelefono = async (telefono: string): Promise<void> => {
 
   try {
     await Linking.openURL(url);
-  } catch (error) {
+  } catch {
     Alert.alert('Error', 'No se pudo iniciar la llamada en este dispositivo.');
   }
 };

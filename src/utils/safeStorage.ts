@@ -111,7 +111,7 @@ export const safeStorage = {
       try {
         const val = getWebStorage('local')?.getItem(key) ?? null;
         if (val !== null) return val;
-      } catch (e) {
+      } catch {
         // Ignorar error de web
       }
     }
@@ -120,7 +120,7 @@ export const safeStorage = {
     try {
       const secureVal = await SecureStore.getItemAsync(key);
       if (secureVal !== null) return secureVal;
-    } catch (e) {
+    } catch {
       // Ignorar error de SecureStore (p. ej. clave con caracteres no válidos)
     }
 
@@ -128,7 +128,7 @@ export const safeStorage = {
     try {
       const asyncVal = await AsyncStorage.getItem(key);
       if (asyncVal !== null) return asyncVal;
-    } catch (e) {
+    } catch {
       // Ignorar error de AsyncStorage (Native module is null)
     }
 
@@ -149,7 +149,7 @@ export const safeStorage = {
           local.setItem(key, value);
           return;
         }
-      } catch (e) {
+      } catch {
         // Ignorar error web
       }
     }
@@ -158,7 +158,7 @@ export const safeStorage = {
     try {
       await SecureStore.setItemAsync(key, value);
       return;
-    } catch (e) {
+    } catch {
       // Ignorar error SecureStore
     }
 
@@ -166,7 +166,7 @@ export const safeStorage = {
     try {
       await AsyncStorage.setItem(key, value);
       return;
-    } catch (e) {
+    } catch {
       // Ignorar error de AsyncStorage (Native module is null)
     }
   },
@@ -178,15 +178,15 @@ export const safeStorage = {
       try {
         getWebStorage('local')?.removeItem(key);
         getWebStorage('session')?.removeItem(key);
-      } catch (e) {}
+      } catch {}
     }
 
     try {
       await SecureStore.deleteItemAsync(key);
-    } catch (e) {}
+    } catch {}
 
     try {
       await AsyncStorage.removeItem(key);
-    } catch (e) {}
+    } catch {}
   },
 };

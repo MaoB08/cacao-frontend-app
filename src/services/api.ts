@@ -46,13 +46,14 @@ export const resolveApiUrl = (
 const readMetroHostUri = (): string | undefined => {
   try {
     return Constants?.expoConfig?.hostUri || Constants?.manifest2?.extra?.expoGo?.developer?.tool;
-  } catch (e) {
+  } catch {
     return undefined;
   }
 };
 
 const API_URL = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__, readMetroHostUri(), Platform.OS);
 if (__DEV__) {
+  // eslint-disable-next-line no-console -- ayuda a diagnosticar la URL en desarrollo
   console.log('🔗 Conectando al Backend CultivIA en:', API_URL);
 }
 
