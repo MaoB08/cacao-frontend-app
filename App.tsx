@@ -13,6 +13,7 @@ import { ForgotPasswordScreen } from './src/screens/ForgotPasswordScreen';
 import { ResetPasswordScreen } from './src/screens/ResetPasswordScreen';
 import { BottomTabNavigator } from './src/navigation/BottomTabNavigator';
 import { OfflineBanner } from './src/components/OfflineBanner';
+import { useSincronizacion } from './src/hooks/useSincronizacion';
 import { Theme } from './src/constants/theme';
 
 import { useShallow } from 'zustand/react/shallow';
@@ -31,6 +32,7 @@ function AppContent() {
   );
 
   const { colores } = useAccesibilidad();
+  useSincronizacion();
 
   // 1. Cargar la sesión desde Secure Store al iniciar la app
   useEffect(() => {
@@ -40,7 +42,8 @@ function AppContent() {
   // 2. Suscribirse a cambios en la conectividad a Internet
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
-      setConnected(state.isConnected ?? false);
+      // null = todavía no se sabe: no dar por perdida la señal
+      setConnected(state.isConnected !== false);
     });
 
     return () => unsubscribe();
@@ -65,24 +68,24 @@ function AppContent() {
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={NavigationTheme}>
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          {user ? (
-            <Stack.Screen name="MainTabs" component={BottomTabNavigator} />
-          ) : (
-            <>
-              <Stack.Screen name="Login" component={LoginScreen} />
-              <Stack.Screen name="Register" component={RegisterScreen} />
-              <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-              <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-            </>
-          )}
-        </Stack.Navigator>
+      <OfflineBanner>
+        <NavigationContainer theme={NavigationTheme}>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            {user ? (
+              <Stack.Screen name="MainTabs" component={BottomTabNavigator} />
+            ) : (
+              <>
+                <Stack.Screen name="Login" component={LoginScreen} />
+                <Stack.Screen name="Register" component={RegisterScreen} />
+                <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+                <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+              </>
+            )}
+          </Stack.Navigator>
         
-        <OfflineBanner />
-        
-        <StatusBar style="dark" translucent backgroundColor="transparent" />
-      </NavigationContainer>
+          <StatusBar style="dark" translucent backgroundColor="transparent" />
+        </NavigationContainer>
+      </OfflineBanner>
     </SafeAreaProvider>
   );
 }

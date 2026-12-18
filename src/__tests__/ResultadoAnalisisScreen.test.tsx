@@ -39,7 +39,7 @@ test('un diagnóstico del historial no se puede guardar otra vez', async () => {
 });
 
 test('dos toques casi simultáneos guardan una sola copia', async () => {
-  mockGuardar.mockResolvedValue(true);
+  mockGuardar.mockResolvedValue('guardado');
   const { getByRole, findByText } = await pantalla();
   const boton = getByRole('button', { name: 'Guardar en Historial' });
   await act(async () => {
@@ -52,7 +52,7 @@ test('dos toques casi simultáneos guardan una sola copia', async () => {
 
 test('si falla, avisa que no se guardó y permite reintentar', async () => {
   const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  mockGuardar.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  mockGuardar.mockResolvedValueOnce('error').mockResolvedValueOnce('guardado');
   const { getByRole, findByText } = await pantalla();
   await fireEvent.press(getByRole('button', { name: 'Guardar en Historial' }));
 

@@ -131,7 +131,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
               setVisita(actualizada);
               navigation.navigate('VisitaEnCurso', { visitaId });
             } catch (err: any) {
-              const msg = err?.response?.data?.mensaje || err?.mensaje || 'No se pudo iniciar la visita.';
+              const msg = err?.mensaje || err?.error || 'No se pudo iniciar la visita.';
               Alert.alert('Error', msg);
             } finally {
               setAccionEnProgreso(false);
@@ -156,7 +156,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
       setMotivoCancelacion('');
       Alert.alert('Visita Cancelada', 'La visita ha sido cancelada correctamente.');
     } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || err?.mensaje || 'No se pudo cancelar la visita.';
+      const msg = err?.mensaje || err?.error || 'No se pudo cancelar la visita.';
       Alert.alert('Error', msg);
     } finally {
       setAccionEnProgreso(false);
@@ -186,7 +186,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
       setModalReprogramarVisible(false);
       Alert.alert('Visita Reprogramada', 'La nueva fecha se ha actualizado.');
     } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || err?.mensaje || 'No se pudo reprogramar la visita.';
+      const msg = err?.mensaje || err?.error || 'No se pudo reprogramar la visita.';
       Alert.alert('Error', msg);
     } finally {
       setAccionEnProgreso(false);
@@ -207,9 +207,14 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
       const actualizada = await visitaService.finalizarVisita(visitaId, req);
       setVisita(actualizada);
       setModalFinalizarVisible(false);
-      Alert.alert('¡Visita Completada!', 'El informe técnico de la visita ha quedado registrado.');
+      Alert.alert(
+        '¡Visita Completada!',
+        actualizada.pendienteEnvio
+          ? 'El informe quedó guardado en el teléfono y se enviará al recuperar la señal.'
+          : 'El informe técnico de la visita ha quedado registrado.',
+      );
     } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || err?.mensaje || 'No se pudo finalizar la visita.';
+      const msg = err?.mensaje || err?.error || 'No se pudo finalizar la visita.';
       Alert.alert('Error', msg);
     } finally {
       setAccionEnProgreso(false);

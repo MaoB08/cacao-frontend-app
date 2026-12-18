@@ -103,10 +103,12 @@ export const CamaraScreen = ({ navigation, route }: any) => {
 
     try {
       setSubiendoAVisita(true);
-      await visitaService.subirImagen(visitaId, localImage, loteId);
+      const foto = await visitaService.subirImagen(visitaId, localImage, loteId);
       Alert.alert(
-        'Foto Vinculada',
-        'La evidencia fotográfica ha sido asociada con éxito al expediente de la visita técnica.',
+        foto.pendienteEnvio ? 'Foto guardada en el teléfono' : 'Foto Vinculada',
+        foto.pendienteEnvio
+          ? 'Sin conexión con el servidor. Se enviará a la visita al recuperar la señal.'
+          : 'La evidencia fotográfica ha sido asociada con éxito al expediente de la visita técnica.',
         [
           {
             text: 'Volver a la Visita en Campo',
@@ -122,7 +124,7 @@ export const CamaraScreen = ({ navigation, route }: any) => {
         ]
       );
     } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || err?.mensaje || 'No se pudo subir la foto.';
+      const msg = err?.mensaje || err?.error || 'No se pudo subir la foto.';
       Alert.alert('Error al subir foto', msg);
     } finally {
       setSubiendoAVisita(false);

@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { api } from './api';
+import { enviar } from './colaEnvios';
 import { DiagnosticoResult } from '../types/diagnostico';
 import { PageResponse } from '../types/visita';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -59,12 +60,10 @@ export const diagnosticoService = {
   },
 
   /**
-   * Guarda el diagnóstico en el historial del servidor.
+   * Guarda el diagnóstico en el historial del servidor, o en el teléfono si no hay señal.
    */
-  guardarDiagnostico: async (diagnostico: DiagnosticoResult): Promise<DiagnosticoResult> => {
-    const response = await api.post<DiagnosticoResult>('/diagnosticos', diagnostico);
-    return response.data;
-  },
+  guardarDiagnostico: (diagnostico: DiagnosticoResult) =>
+    enviar<DiagnosticoResult>('diagnostico', diagnostico, `Diagnóstico: ${diagnostico.nombreEnfermedad}`),
 
   /**
    * Obtiene una página del historial del usuario, del más reciente al más antiguo.

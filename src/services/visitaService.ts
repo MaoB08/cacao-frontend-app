@@ -1,5 +1,6 @@
-import { Platform } from 'react-native';
 import { api } from './api';
+import { enviar, rutaFoto } from './colaEnvios';
+import { Envio, useEnviosStore } from '../store/useEnviosStore';
 import { safeStorage } from '../utils/safeStorage';
 import {
   VisitaResumen,
@@ -24,6 +25,38 @@ export interface ListarVisitasParams {
   size?: number;
 }
 
+// ---------- Lo hecho sin señal, encima de lo último que se sabe del servidor ----------
+
+const grupoVisita = (id: string) => `visita:${id}`;
+const pendientesDe = (id: string) =>
+  useEnviosStore.getState().envios.filter((e) => e.grupo === grupoVisita(id));
+
+const fotoPendiente = (e: Envio): VisitaImagen => ({
+  id: e.clave,
+  imagenUrl: rutaFoto(e.datos.archivo),
+  notas: e.datos.notas,
+  loteId: e.datos.loteId,
+  createdAt: e.creadoEn,
+  pendienteEnvio: true,
+});
+
+const fotosConPendientes = (id: string, imagenes: VisitaImagen[]): VisitaImagen[] => [
+  ...pendientesDe(id).filter((e) => e.tipo === 'foto_visita').map(fotoPendiente).reverse(),
+  ...imagenes,
+];
+
+const conPendientes = <T extends VisitaResumen>(visita: T): T => {
+  const pendientes = pendientesDe(visita.id);
+  if (!pendientes.length) return visita;
+  const r: any = { ...visita, pendienteEnvio: true };
+  for (const e of pendientes) {
+    if (e.tipo === 'iniciar_visita') Object.assign(r, { estado: 'EN_CURSO', fechaInicioReal: e.creadoEn });
+    if (e.tipo === 'finalizar_visita') Object.assign(r, e.datos, { estado: 'COMPLETADA', fechaFinReal: e.creadoEn });
+  }
+  if (r.imagenes) r.imagenes = fotosConPendientes(visita.id, r.imagenes);
+  return r;
+};
+
 /**
  * Servicio para la gestión integral de visitas técnicas del agrónomo.
  */
@@ -32,8 +65,8 @@ export const visitaService = {
    * Lista visitas técnicas del agrónomo con filtros y paginación.
    */
   listarVisitas: async (params?: ListarVisitasParams): Promise<PageResponse<VisitaResumen>> => {
-    const response = await api.get('/visitas', { params });
-    return response.data;
+    const { data } = await api.get('/visitas', { params });
+    return { ...data, content: data.content.map(conPendientes) };
   },
 
   /**
@@ -41,7 +74,7 @@ export const visitaService = {
    */
   obtenerDetalle: async (id: string): Promise<VisitaDetalle> => {
     const response = await api.get(`/visitas/${id}`);
-    return response.data;
+    return conPendientes(response.data);
   },
 
   /**
@@ -76,22 +109,24 @@ export const visitaService = {
   },
 
   /**
-   * Inicia la visita en campo cambiando su estado a EN_CURSO.
+   * Inicia la visita en campo cambiando su estado a EN_CURSO. Sin señal queda pendiente de
+   * enviar (`pendienteEnvio`) y conserva la hora real en que se inició.
    */
   iniciarVisita: async (id: string): Promise<VisitaDetalle> => {
-    const response = await api.post(`/visitas/${id}/iniciar`);
-    return response.data;
+    const r = await enviar<VisitaDetalle>('iniciar_visita', { visitaId: id }, 'Inicio de visita', grupoVisita(id));
+    return r.enviado ? r.data : visitaService.obtenerDetalle(id);
   },
 
   /**
-   * Finaliza la visita técnica con informe, observaciones y recomendaciones.
+   * Finaliza la visita técnica con informe, observaciones y recomendaciones. Sin señal queda
+   * pendiente de enviar, detrás de sus fotos.
    */
   finalizarVisita: async (
     id: string,
     data: FinalizarVisitaRequest
   ): Promise<VisitaDetalle> => {
-    const response = await api.post(`/visitas/${id}/finalizar`, data);
-    return response.data;
+    const r = await enviar<VisitaDetalle>('finalizar_visita', { visitaId: id, ...data }, 'Informe de visita', grupoVisita(id));
+    return r.enviado ? r.data : visitaService.obtenerDetalle(id);
   },
 
   /**
@@ -103,38 +138,11 @@ export const visitaService = {
     loteId?: string,
     notas?: string
   ): Promise<VisitaImagen> => {
-    const formData = new FormData();
-    const filename = imageUri.split('/').pop() || 'evidencia.jpg';
-    const match = /\.(\w+)$/.exec(filename);
-    const ext = match ? match[1].toLowerCase() : 'jpg';
-    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
-
-    // En web vs nativo
-    if (Platform.OS === 'web') {
-      try {
-        const res = await fetch(imageUri);
-        const blob = await res.blob();
-        formData.append('file', blob, filename);
-      } catch {
-        formData.append('file', { uri: imageUri, name: filename, type: mime } as any);
-      }
-    } else {
-      formData.append('file', {
-        uri: Platform.OS === 'ios' ? imageUri.replace('file://', '') : imageUri,
-        name: filename,
-        type: mime,
-      } as any);
-    }
-
-    if (loteId) formData.append('loteId', loteId);
-    if (notas) formData.append('notas', notas);
-
-    const response = await api.post(`/visitas/${visitaId}/imagenes`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
+    const datos = { visitaId, archivo: imageUri, loteId, notas };
+    const r = await enviar<VisitaImagen>('foto_visita', datos, 'Foto de visita', grupoVisita(visitaId));
+    if (r.enviado) return r.data;
+    const pendiente = useEnviosStore.getState().envios.find((e) => e.clave === r.clave);
+    return { id: r.clave, createdAt: new Date().toISOString(), ...datos, imagenUrl: imageUri, ...(pendiente && fotoPendiente(pendiente)) };
   },
 
   /**
@@ -142,7 +150,7 @@ export const visitaService = {
    */
   listarImagenes: async (visitaId: string): Promise<VisitaImagen[]> => {
     const response = await api.get(`/visitas/${visitaId}/imagenes`);
-    return response.data;
+    return fotosConPendientes(visitaId, response.data);
   },
 
   /**

@@ -95,16 +95,21 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
     if (guardado || guardadoEnCurso.current) return;
     guardadoEnCurso.current = true;
     setGuardando(true);
-    const success = await guardarEnHistorial(diagnostico);
+    const resultado = await guardarEnHistorial(diagnostico);
+    const success = resultado !== 'error';
     guardadoEnCurso.current = success;
     setGuardando(false);
     if (success) {
       setGuardadoAhora(true);
-      Alert.alert('Éxito', '¡Diagnóstico guardado exitosamente en su historial de la finca!');
+      if (resultado === 'pendiente') {
+        Alert.alert('Guardado en el teléfono', 'Sin conexión con el servidor. Se enviará a tu historial al recuperar la señal.');
+      } else {
+        Alert.alert('Éxito', '¡Diagnóstico guardado exitosamente en su historial de la finca!');
+      }
     } else {
       Alert.alert(
         'No se guardó el diagnóstico',
-        'Revisa tu conexión y vuelve a intentarlo. Si sales de esta pantalla sin guardarlo, no quedará en tu historial.',
+        'Vuelve a intentarlo. Si sales de esta pantalla sin guardarlo, no quedará en tu historial.',
         [
           { text: 'Cerrar', style: 'cancel' },
           { text: 'Reintentar', onPress: handleGuardarHistorial },

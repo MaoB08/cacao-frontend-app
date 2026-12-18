@@ -13,7 +13,7 @@ interface DiagnosticoState {
   setCurrentDiagnosis: (diagnosis: DiagnosticoResult | null) => void;
   clearError: () => void;
   ejecutarAnalisis: (imageUri: string) => Promise<DiagnosticoResult>;
-  guardarEnHistorial: (diagnosis: DiagnosticoResult) => Promise<boolean>;
+  guardarEnHistorial: (diagnosis: DiagnosticoResult) => Promise<'guardado' | 'pendiente' | 'error'>;
 }
 
 export const useDiagnosticoStore = create<DiagnosticoState>((set) => ({
@@ -55,10 +55,10 @@ export const useDiagnosticoStore = create<DiagnosticoState>((set) => ({
 
   guardarEnHistorial: async (diagnosis) => {
     try {
-      await diagnosticoService.guardarDiagnostico(diagnosis);
-      return true;
+      const { enviado } = await diagnosticoService.guardarDiagnostico(diagnosis);
+      return enviado ? 'guardado' : 'pendiente';
     } catch {
-      return false;
+      return 'error';
     }
   },
 }));

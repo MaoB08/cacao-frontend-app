@@ -80,6 +80,8 @@ export interface LoteMapa {
   estado: EstadoLote;
   coordenadas: Coordenada[];
   detecciones: DeteccionMarker[];
+  /** Medido sin señal; el servidor aún no lo tiene. */
+  pendienteEnvio?: boolean;
 }
 
 export interface CrearLoteRequest {

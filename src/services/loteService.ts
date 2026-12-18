@@ -1,4 +1,6 @@
 import { api } from './api';
+import { enviar } from './colaEnvios';
+import { useEnviosStore } from '../store/useEnviosStore';
 import {
   LoteMapa,
   LoteDetalle,
@@ -13,11 +15,9 @@ export const loteService = {
   /**
    * Crea un lote con las coordenadas GPS del recorrido.
    * El backend construye el polígono PostGIS y calcula área/perímetro.
+   * Sin señal el recorrido queda guardado en el teléfono y devuelve `enviado: false`.
    */
-  crear: async (data: CrearLoteRequest): Promise<LoteDetalle> => {
-    const response = await api.post('/lotes', data);
-    return response.data;
-  },
+  crear: (data: CrearLoteRequest) => enviar<LoteDetalle>('lote', data, `Lote "${data.nombre}"`),
 
   /**
    * Obtiene todos los lotes del usuario con polígonos y marcadores
@@ -25,7 +25,19 @@ export const loteService = {
    */
   obtenerMapa: async (): Promise<LoteMapa[]> => {
     const response = await api.get('/lotes/mapa');
-    return response.data;
+    const pendientes: LoteMapa[] = useEnviosStore
+      .getState()
+      .envios.filter((e) => e.tipo === 'lote')
+      .map((e) => ({
+        id: e.clave,
+        nombre: e.datos.nombre,
+        colorHex: '#757575',
+        estado: 'ACTIVO',
+        coordenadas: e.datos.coordenadas,
+        detecciones: [],
+        pendienteEnvio: true,
+      }));
+    return [...pendientes, ...response.data];
   },
 
   obtenerDetalle: async (loteId: string): Promise<LoteDetalle> => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -13,6 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ventasLocales } from '../services/ventasLocales';
 import { api } from '../services/api';
+import { colaEnvios, enviar, textoDeError } from '../services/colaEnvios';
+import { useEnviosStore } from '../store/useEnviosStore';
 import { useListaPaginada } from '../hooks/useListaPaginada';
 import { PieListaPaginada } from '../components/PieListaPaginada';
 import { PageResponse } from '../types/visita';
@@ -32,6 +34,8 @@ interface VentaRegistrada {
   tipoGrano: string;
   totalEstimado: number;
 }
+
+const POR_ENVIAR = 'Por enviar';
 
 const aVenta = (item: any): VentaRegistrada => ({
   id: item.id,
@@ -85,6 +89,22 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
     reintentarMas: cargarMasVentas,
   } = useListaPaginada(pedirVentas);
   const [guardandoVenta, setGuardandoVenta] = useState(false);
+
+  // Ventas registradas sin señal: van primero y se distinguen hasta que el servidor las confirme
+  const envios = useEnviosStore((s) => s.envios);
+  const ventasPorEnviar = useMemo(
+    () =>
+      envios
+        .filter((e) => e.tipo === 'venta')
+        .map((e): VentaRegistrada => ({ ...e.datos, id: e.clave, fecha: POR_ENVIAR }))
+        .reverse(),
+    [envios],
+  );
+  const porEnviarAntes = useRef(0);
+  useEffect(() => {
+    if (ventasPorEnviar.length < porEnviarAntes.current) recargarVentas();
+    porEnviarAntes.current = ventasPorEnviar.length;
+  }, [ventasPorEnviar.length, recargarVentas]);
 
   const getScaledFont = (size: number) => size * escalaTexto;
 
@@ -158,19 +178,21 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
     const unidadTexto = unidadSeleccionada === 'kg' ? 'Kg' : unidadSeleccionada === 'arroba' ? 'Arrobas (@)' : 'Cargas';
     const tipoGranoTexto = tipoGrano === 'seco' ? 'Seco Fermentado' : tipoGrano === 'baba' ? 'En Baba' : 'Pasilla';
 
-    // Solo se registra si el servidor lo confirma. No hay cola de sincronización:
-    // guardar solo en el teléfono haría creer que la venta quedó registrada y
-    // se perdería en la siguiente recarga del historial.
     if (guardandoVenta) return;
     setGuardandoVenta(true);
     try {
-      const res = await api.post('/ventas', {
+      const res = await enviar<any>('venta', {
         cantidad: cantNum,
         unidad: unidadTexto,
         tipoGrano: tipoGranoTexto,
         humedad: `${humedad}%`,
         totalEstimado: estimacion.totalFinal,
-      });
+      }, `Venta de ${cantNum} ${unidadTexto}`);
+
+      if (!res.enviado) {
+        Alert.alert('Venta guardada en el teléfono', 'Sin conexión con el servidor. Se enviará a tu historial al recuperar la señal.');
+        return;
+      }
 
       if (!res.data?.id) {
         throw new Error('respuesta sin id');
@@ -189,10 +211,10 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
       await recargarVentas();
 
       Alert.alert('Venta registrada', 'La venta quedó guardada en tu historial.');
-    } catch {
+    } catch (e) {
       Alert.alert(
         'No se pudo registrar la venta',
-        'Revisa tu conexión a internet e inténtalo de nuevo. Los datos de la calculadora se conservan.',
+        `${textoDeError(e)} Los datos de la calculadora se conservan.`,
       );
     } finally {
       setGuardandoVenta(false);
@@ -216,6 +238,7 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
               Alert.alert('No se pudo eliminar', 'Revisa tu conexión a internet e inténtalo de nuevo.');
               return;
             }
+            for (const v of ventasPorEnviar) await colaEnvios.descartar(v.id).catch(() => {});
             await ventasLocales.borrar();
             await recargarVentas();
           },
@@ -548,7 +571,7 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
         {/* ======================================================== */}
         {/* SECCIÓN 3: HISTORIAL DE VENTAS REGISTRADAS */}
         {/* ======================================================== */}
-        {ventasGuardadas.length > 0 && (
+        {ventasPorEnviar.length + ventasGuardadas.length > 0 && (
           <View style={{ marginTop: 24 }}>
             <View style={[styles.sectionHeader, { justifyContent: 'space-between' }]}>
               <TextoConIcono Icono={ClipboardIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
@@ -560,7 +583,7 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
             </View>
 
             <View style={{ gap: 8 }}>
-              {ventasGuardadas.map((v) => (
+              {[...ventasPorEnviar, ...ventasGuardadas].map((v) => (
                 <View
                   key={v.id}
                   style={[styles.saleHistoryCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
@@ -570,7 +593,7 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
                       {v.cantidad} {v.unidad} ({v.tipoGrano})
                     </Text>
                     <Text style={[styles.saleHistoryDate, { fontSize: getScaledFont(11), color: colores.onSurfaceVariant }]}>
-                      Registrado el {v.fecha}
+                      {v.fecha === POR_ENVIAR ? v.fecha : `Registrado el ${v.fecha}`}
                     </Text>
                   </View>
                   <Text style={[styles.saleHistoryTotal, { fontSize: getScaledFont(15), color: colores.primary }]}>

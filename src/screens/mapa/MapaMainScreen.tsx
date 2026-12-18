@@ -122,7 +122,11 @@ export const MapaMainScreen = () => {
    * Al tocar un Polygon, selecciona el lote y hace zoom animado.
    */
   const handlePressPoly = useCallback(
-    async (loteId: string, coordenadas: { latitud: number; longitud: number }[]) => {
+    async (loteId: string, coordenadas: { latitud: number; longitud: number }[], pendienteEnvio?: boolean) => {
+      if (pendienteEnvio) {
+        Alert.alert('Lote por enviar', 'Está guardado en el teléfono. Su área y su detalle aparecerán cuando se envíe.');
+        return;
+      }
       await seleccionarLote(loteId);
       setShowBottomSheet(true);
 
@@ -229,7 +233,7 @@ export const MapaMainScreen = () => {
               fillColor={lote.colorHex + '30'}
               strokeWidth={2.5}
               tappable
-              onPress={() => handlePressPoly(lote.id, lote.coordenadas)}
+              onPress={() => handlePressPoly(lote.id, lote.coordenadas, lote.pendienteEnvio)}
             />
 
             {/* Etiqueta del nombre del lote en el centroide */}
@@ -241,7 +245,7 @@ export const MapaMainScreen = () => {
                 }}
                 anchor={{ x: 0.5, y: 0.5 }}
                 tracksViewChanges={false}
-                onPress={() => handlePressPoly(lote.id, lote.coordenadas)}
+                onPress={() => handlePressPoly(lote.id, lote.coordenadas, lote.pendienteEnvio)}
               >
                 <View style={[styles.loteLabel, { backgroundColor: lote.colorHex }]}>
                   <Text style={styles.loteLabelText} numberOfLines={1}>

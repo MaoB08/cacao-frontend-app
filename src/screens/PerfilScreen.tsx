@@ -22,6 +22,7 @@ import { inicialDeNombre } from '../utils/nombres';
 
 import { TextoConIcono } from '../components/TextoConIcono';
 import { Theme } from '../constants/theme';
+import { useEnviosStore } from '../store/useEnviosStore';
 
 const formatearHectareas = (valor: number) =>
   Number(valor).toLocaleString('es-CO', { maximumFractionDigits: 2 });
@@ -187,9 +188,12 @@ export const PerfilScreen = ({ navigation }: any) => {
   };
 
   const handleLogout = () => {
+    const pendientes = useEnviosStore.getState().envios.length;
     Alert.alert(
       'Cerrar Sesión',
-      '¿Estás seguro de que deseas salir de CultivIA?',
+      pendientes
+        ? `Tienes ${pendientes} ${pendientes === 1 ? 'registro' : 'registros'} sin enviar. No se borran, pero solo se enviarán cuando vuelvas a entrar con esta cuenta en este teléfono. ¿Salir de todos modos?`
+        : '¿Estás seguro de que deseas salir de CultivIA?',
       [
         { text: 'Cancelar', style: 'cancel' },
         { 

@@ -13,6 +13,8 @@ jest.mock('../services/api', () => ({
   },
 }));
 
+jest.mock('expo-file-system/legacy', () => ({ getInfoAsync: async () => ({ exists: true }) }));
+
 describe('visitaService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -106,7 +108,7 @@ describe('visitaService', () => {
 
     const result = await visitaService.iniciarVisita('v-1');
 
-    expect(api.post).toHaveBeenCalledWith('/visitas/v-1/iniciar');
+    expect(api.post).toHaveBeenCalledWith('/visitas/v-1/iniciar', { iniciadaEn: expect.any(String) });
     expect(result.estado).toBe('EN_CURSO');
   });
 
@@ -122,7 +124,11 @@ describe('visitaService', () => {
 
     const result = await visitaService.finalizarVisita('v-1', req);
 
-    expect(api.post).toHaveBeenCalledWith('/visitas/v-1/finalizar', req);
+    expect(api.post).toHaveBeenCalledWith('/visitas/v-1/finalizar', {
+      ...req,
+      claveCliente: expect.any(String),
+      finalizadaEn: expect.any(String),
+    });
     expect(result.estado).toBe('COMPLETADA');
   });
 

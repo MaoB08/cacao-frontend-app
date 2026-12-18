@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { visitaService } from '../services/visitaService';
+import { useEnviosStore } from '../store/useEnviosStore';
 import {
   VisitaDetalle,
   VisitaImagen,
@@ -131,6 +132,17 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
   useEffect(() => {
     cargarVisita();
   }, [cargarVisita]);
+
+  // Al terminar de enviarse las fotos, cambiar las copias del teléfono por las del servidor
+  const fotosPorEnviar = useEnviosStore(
+    (s) => s.envios.filter((e) => e.tipo === 'foto_visita' && e.datos.visitaId === visitaId).length
+  );
+  const fotosAntes = useRef(fotosPorEnviar);
+  useEffect(() => {
+    const seEnviaron = fotosAntes.current > 0 && fotosPorEnviar === 0;
+    fotosAntes.current = fotosPorEnviar;
+    if (seEnviaron) visitaService.listarImagenes(visitaId).then(setImagenes).catch(() => {});
+  }, [fotosPorEnviar, visitaId]);
 
   // Manejar retorno desde CamaraScreen con foto vinculada
   useEffect(() => {
@@ -264,9 +276,13 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
       setModalFotoVisible(false);
       setTempFotoUri(null);
       setFotoNotas('');
-      Alert.alert('Foto Vinculada', 'La evidencia fotográfica se adjuntó exitosamente a la visita técnica.');
+      if (nueva.pendienteEnvio) {
+        Alert.alert('Foto guardada en el teléfono', 'Sin conexión con el servidor. Se enviará al recuperar la señal.');
+      } else {
+        Alert.alert('Foto Vinculada', 'La evidencia fotográfica se adjuntó exitosamente a la visita técnica.');
+      }
     } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || err?.mensaje || 'Error al subir la imagen';
+      const msg = err?.mensaje || err?.error || 'Error al subir la imagen';
       Alert.alert('Error de subida', msg);
     } finally {
       setSubiendoFoto(false);
@@ -332,12 +348,14 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
       };
 
       const finalizada = await visitaService.finalizarVisita(visitaId, req);
-      await visitaService.limpiarBorrador(visitaId);
+      // Si aún no llegó al servidor, el borrador se conserva por si hubiera que corregir el informe
+      if (!finalizada.pendienteEnvio) await visitaService.limpiarBorrador(visitaId);
       setModalFinalizarVisible(false);
 
       Alert.alert(
-        '¡Visita Finalizada con Éxito!',
-        `La atención técnica en "${finalizada.fincaNombre}" ha sido completada.\nDuración total: ${duracionLegible(finalizada.duracionRealMin ?? minutosTranscurridos)}.`,
+        finalizada.pendienteEnvio ? 'Visita guardada en el teléfono' : '¡Visita Finalizada con Éxito!',
+        `La atención técnica en "${finalizada.fincaNombre}" ha sido completada.\nDuración total: ${duracionLegible(finalizada.duracionRealMin ?? minutosTranscurridos)}.` +
+          (finalizada.pendienteEnvio ? '\nEl informe y las fotos se enviarán al recuperar la señal.' : ''),
         [
           {
             text: 'Ver Detalle del Informe',
@@ -346,7 +364,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
         ]
       );
     } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || err?.mensaje || 'No se pudo finalizar la visita.';
+      const msg = err?.mensaje || err?.error || 'No se pudo finalizar la visita.';
       Alert.alert('Error', msg);
     } finally {
       setFinalizando(false);
@@ -639,7 +657,11 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
                       ) : null}
 
                       {/* Estado IA */}
-                      {img.enfermedadDetectada ? (
+                      {img.pendienteEnvio ? (
+                        <View style={styles.noDispBadge}>
+                          <Text style={[styles.noDispText, { fontSize: getScaledFont(10) }]}>Por enviar</Text>
+                        </View>
+                      ) : img.enfermedadDetectada ? (
                         <View style={styles.diagBadge}>
                           <Text style={[styles.diagText, { fontSize: getScaledFont(10) }]}>
                             {img.enfermedadDetectada} ({img.confianza || '✓'})

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { api } from '../services/api';
 import { useAuthStore } from './useAuthStore';
+import { copiaLecturas } from '../services/copiaLecturas';
 import { biometricService } from '../services/biometricService';
 import { resolveMediaUrl } from '../utils/mediaUtils';
 
@@ -147,7 +148,9 @@ export const usePerfilStore = create<PerfilState>((set, get) => ({
     } finally {
       // Siempre limpiar la sesión localmente
       await biometricService.disableBiometrics();
+      const usuarioId = useAuthStore.getState().user?.id;
       await useAuthStore.getState().clearSession();
+      if (usuarioId) await copiaLecturas.borrar(usuarioId).catch(() => {});
       set({ perfil: null });
     }
   },

@@ -206,7 +206,7 @@ export const CrearLoteScreen = () => {
 
     try {
       setGuardando(true);
-      await loteService.crear({
+      const { enviado } = await loteService.crear({
         fincaId: fincaSeleccionada.id,
         nombre: nombreLote.trim(),
         variedadCacao: variedadCacao.trim() || undefined,
@@ -214,11 +214,15 @@ export const CrearLoteScreen = () => {
       });
 
       setShowModal(false);
-      Alert.alert('Lote creado', `El lote "${nombreLote}" ha sido registrado exitosamente.`, [
-        { text: 'Ver en mapa', onPress: () => navigation.goBack() },
-      ]);
+      Alert.alert(
+        enviado ? 'Lote creado' : 'Lote guardado en el teléfono',
+        enviado
+          ? `El lote "${nombreLote}" ha sido registrado exitosamente.`
+          : `El recorrido de "${nombreLote}" no se pierde: se enviará al recuperar la señal. El área se calcula entonces.`,
+        [{ text: 'Ver en mapa', onPress: () => navigation.goBack() }],
+      );
     } catch (err: any) {
-      const msg = err?.mensaje || err?.message || 'Error al guardar el lote';
+      const msg = err?.mensaje || err?.error || err?.message || 'Error al guardar el lote';
       Alert.alert('Error', msg);
     } finally {
       setGuardando(false);

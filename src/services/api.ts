@@ -2,6 +2,8 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { useAuthStore } from '../store/useAuthStore';
+import { useConexionStore } from '../store/useConexionStore';
+import { copiaLecturas } from './copiaLecturas';
 
 /**
  * URL del backend.
@@ -65,6 +67,8 @@ export const api = axios.create({
   timeout: 10000,
 });
 
+const SIN_SERVIDOR = { error: 'sin_servidor', mensaje: 'Servidor inaccesible. Por favor intenta más tarde.' };
+
 let isRefreshing = false;
 let failedQueue: any[] = [];
 
@@ -79,17 +83,38 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+/**
+ * Si el servidor no respondió, sirve lo último que se guardó de esa consulta en el teléfono.
+ * Sin copia (o si no era una consulta), el error sigue su curso.
+ */
+const copiaOError = async (config: any, error: { error: string; mensaje: string }) => {
+  const copia = config ? await copiaLecturas.leer(config) : null;
+  if (!copia) return Promise.reject(error);
+  const { copiaDe } = useConexionStore.getState();
+  if (!copiaDe || copia.en < copiaDe) useConexionStore.setState({ copiaDe: copia.en });
+  return { data: copia.datos, status: 200, statusText: 'copia local', headers: {}, config };
+};
+
+/** El cuerpo del error con el código HTTP, para distinguir un rechazo de una falla pasajera. */
+const errorDelServidor = (response: any) => {
+  const cuerpo = response.data;
+  return cuerpo && cuerpo.constructor === Object
+    ? { ...cuerpo, httpStatus: response.status }
+    : { error: 'error_servidor', mensaje: 'El servidor no pudo completar la solicitud.', httpStatus: response.status };
+};
+
 // Interceptor de Peticiones
 api.interceptors.request.use(
   async (config) => {
     // 1. Validar estado de conectividad antes de enviar la petición
     const isConnected = useAuthStore.getState().isConnected;
     if (!isConnected) {
-      return Promise.reject(new Error('no_connectivity'));
+      return Promise.reject(Object.assign(new Error('no_connectivity'), { config }));
     }
 
     // 2. Inyectar token de acceso si existe
-    const token = useAuthStore.getState().accessToken;
+    const { accessToken: token, user } = useAuthStore.getState();
+    (config as any).usuarioId = user?.id;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -100,19 +125,27 @@ api.interceptors.request.use(
 
 // Interceptor de Respuestas
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (useConexionStore.getState().copiaDe) useConexionStore.setState({ copiaDe: null });
+    const config = response.config as any;
+    // Si la cuenta cambió mientras llegaba la respuesta, no es de quien está ahora
+    if (config.usuarioId === useAuthStore.getState().user?.id) {
+      copiaLecturas.guardar(config, response.data).catch(() => {});
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
     // Manejar caso de falta de conectividad
     if (error.message === 'no_connectivity') {
-      return Promise.reject({ error: 'offline', mensaje: 'No hay conexión a internet. Revisa tu señal.' });
+      return copiaOError(originalRequest, { error: 'offline', mensaje: 'No hay conexión a internet. Revisa tu señal.' });
     }
 
     // Manejar caso de caída del servidor (Timeout o Red)
     if (!error.response) {
       console.warn('⚠️ [API Error] Servidor inaccesible:', error.message, error.code, 'intentando conectar a:', (originalRequest?.baseURL || API_URL) + (originalRequest?.url || ''));
-      return Promise.reject({ error: 'sin_servidor', mensaje: 'Servidor inaccesible. Por favor intenta más tarde.' });
+      return copiaOError(originalRequest, SIN_SERVIDOR);
     }
 
     // Interceptar error 401 (No autorizado) para renovar el token automáticamente
@@ -132,7 +165,7 @@ api.interceptors.response.use(
             originalRequest.headers.Authorization = `Bearer ${token}`;
             return api(originalRequest);
           })
-          .catch((err) => Promise.reject(err));
+          .catch((err) => (err === SIN_SERVIDOR ? copiaOError(originalRequest, err) : Promise.reject(err)));
       }
 
       originalRequest._retry = true;
@@ -148,7 +181,7 @@ api.interceptors.response.use(
 
       try {
         // Petición directa a axios para saltarse los interceptores
-        const response = await axios.post(`${API_URL}/auth/refresh`, { refreshToken });
+        const response = await axios.post(`${API_URL}/auth/refresh`, { refreshToken }, { timeout: 15000 });
         const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data;
 
         // Actualizar tokens en store y SecureStore sin hacer escrituras dobles
@@ -166,15 +199,27 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         isRefreshing = false;
         return api(originalRequest);
-      } catch (refreshError) {
-        // Si el refresco de token falla (refresh token expiró en Postgres), desloguear
-        processQueue(refreshError, null);
-        await useAuthStore.getState().clearSession();
+      } catch (refreshError: any) {
         isRefreshing = false;
-        return Promise.reject(refreshError);
+        const estado = refreshError?.response?.status;
+        // Solo se cierra la sesión si el servidor la rechazó. Sin señal, con el servidor caído o
+        // saturado (429), la persona sigue dentro y se renueva en el siguiente intento.
+        if (estado === 400 || estado === 401 || estado === 403) {
+          const rechazo = errorDelServidor(refreshError.response);
+          processQueue(rechazo, null);
+          await useAuthStore.getState().clearSession();
+          return Promise.reject(rechazo);
+        }
+        processQueue(SIN_SERVIDOR, null);
+        return copiaOError(originalRequest, SIN_SERVIDOR);
       }
     }
 
-    return Promise.reject(error.response.data);
+    // El servidor está detrás de un proxy y no contesta: para la persona es lo mismo que sin señal
+    if ([502, 503, 504].includes(error.response.status) && originalRequest?.method === 'get') {
+      return copiaOError(originalRequest, errorDelServidor(error.response));
+    }
+
+    return Promise.reject(errorDelServidor(error.response));
   }
 );

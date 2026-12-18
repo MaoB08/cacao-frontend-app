@@ -26,6 +26,8 @@ export interface VisitaImagen {
   tieneEnfermedad?: boolean;
   observaciones?: string;
   createdAt: string;
+  /** Guardada en el teléfono; el servidor aún no la tiene. */
+  pendienteEnvio?: boolean;
   analisisStatus?: 'pendiente' | 'analizando' | 'no_disponible' | 'completado' | 'error';
 }
 
@@ -66,6 +68,8 @@ export interface VisitaResumen {
   loteNombre?: string;
   loteVariedadCacao?: string;
   createdAt: string;
+  /** Tiene cambios hechos sin señal que el servidor aún no conoce. */
+  pendienteEnvio?: boolean;
 }
 
 export interface VisitaDetalle extends VisitaResumen {

@@ -1,6 +1,9 @@
 import { diagnosticoService } from '../services/diagnosticoService';
 import { api } from '../services/api';
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('../services/api', () => ({
   api: {
     get: jest.fn(),
@@ -77,8 +80,8 @@ describe('diagnosticoService', () => {
     (api.post as jest.Mock).mockResolvedValue({ data: mockDiag });
 
     const res = await diagnosticoService.guardarDiagnostico(mockDiag);
-    expect(api.post).toHaveBeenCalledWith('/diagnosticos', mockDiag);
-    expect(res).toEqual(mockDiag);
+    expect(api.post).toHaveBeenCalledWith('/diagnosticos', { ...mockDiag, claveCliente: expect.any(String) });
+    expect(res).toEqual({ enviado: true, data: mockDiag });
   });
 
   it('obtenerHistorial pide una página', async () => {
