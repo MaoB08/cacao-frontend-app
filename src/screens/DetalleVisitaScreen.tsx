@@ -10,7 +10,6 @@ import {
   Modal,
   TextInput,
   RefreshControl,
-  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -32,9 +31,8 @@ import {
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { CampoFecha, CampoHora } from '../components/SelectorFechaHora';
 import { aFechaStr, franjasHorarias } from '../utils/calendario';
-import { useAuthStore } from '../store/useAuthStore';
 import { abrirWhatsApp, llamarTelefono } from '../utils/whatsapp';
-import { getAuthorizedImageSource } from '../utils/mediaUtils';
+import { ImagenProtegida } from '../components/ImagenProtegida';
 
 import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
 import { TextoConIcono } from '../components/TextoConIcono';
@@ -641,19 +639,17 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
           {visita.imagenes && visita.imagenes.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
               {visita.imagenes.map((img) => {
-                const fotoSource = getAuthorizedImageSource(
-                  img.imagenUrl || img.url,
-                  useAuthStore.getState().accessToken
-                );
                 return (
                   <View key={img.id} style={styles.imageThumb}>
-                    {fotoSource ? (
-                      <Image source={fotoSource} style={styles.imagePhoto} resizeMode="cover" />
-                    ) : (
-                      <View style={[styles.imagePhoto, { backgroundColor: colores.surfaceContainer, alignItems: 'center', justifyContent: 'center' }]}>
-                        <ImageIcon color={colores.outline} size={24} />
-                      </View>
-                    )}
+                    <ImagenProtegida
+                      uri={img.imagenUrl || img.url}
+                      style={styles.imagePhoto}
+                      alternativa={
+                        <View style={[styles.imagePhoto, { backgroundColor: colores.surfaceContainer, alignItems: 'center', justifyContent: 'center' }]}>
+                          <ImageIcon color={colores.outline} size={24} />
+                        </View>
+                      }
+                    />
                     {img.enfermedadDetectada && (
                       <Text style={[styles.imageLabel, { fontSize: getScaledFont(10) }]} numberOfLines={1}>
                         {img.enfermedadDetectada}

@@ -5,16 +5,14 @@ import {
   View,
   TouchableOpacity,
   FlatList,
-  Image,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
-import { useAuthStore } from '../store/useAuthStore';
 import { diagnosticoService } from '../services/diagnosticoService';
 import { DiagnosticoResult } from '../types/diagnostico';
-import { getAuthorizedImageSource } from '../utils/mediaUtils';
+import { ImagenProtegida } from '../components/ImagenProtegida';
 import {
   CameraIcon,
   ShieldIcon,
@@ -27,7 +25,6 @@ import { Theme } from '../constants/theme';
 
 export const DiagnosticosResumenScreen = ({ navigation }: any) => {
   const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
-  const accessToken = useAuthStore((s) => s.accessToken);
 
   const [diagnosticos, setDiagnosticos] = useState<DiagnosticoResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,17 +88,15 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
         activeOpacity={0.8}
         accessibilityLabel={`Diagnóstico ${item.nombreEnfermedad}, ${fechaStr}`}
       >
-        {item.imagenUrl && getAuthorizedImageSource(item.imagenUrl, accessToken) ? (
-          <Image
-            source={getAuthorizedImageSource(item.imagenUrl, accessToken)!}
-            style={styles.thumbnail}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={[styles.thumbnailPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
-            <CameraIcon color={colores.onSurfaceVariant} size={28} />
-          </View>
-        )}
+        <ImagenProtegida
+          uri={item.imagenUrl}
+          style={styles.thumbnail}
+          alternativa={
+            <View style={[styles.thumbnailPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
+              <CameraIcon color={colores.onSurfaceVariant} size={28} />
+            </View>
+          }
+        />
 
         <View style={styles.cardContent}>
           <View style={styles.cardHeader}>
@@ -114,6 +109,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
                 <ShieldIcon color="#c62828" size={14} />
               )}
               <Text
+                numberOfLines={1}
                 style={[
                   styles.statusText,
                   {
@@ -130,7 +126,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
                   ? 'No concluyente'
                   : isSana
                   ? 'Sana'
-                  : item.severidad || 'Moniliasis'}
+                  : item.severidad?.split(' — ')[0] || 'Moniliasis'}
               </Text>
             </View>
             <Text style={[styles.fechaText, { fontSize: getScaledFont(11), color: colores.outline }]}>
@@ -312,6 +308,7 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -319,8 +316,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    flexShrink: 1,
   },
   statusText: {
+    flexShrink: 1,
     fontWeight: '700',
   },
   fechaText: {},

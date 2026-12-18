@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   StyleSheet, Text, View, ScrollView, TouchableOpacity,
-  ActivityIndicator, Image, RefreshControl, } from 'react-native';
+  ActivityIndicator, RefreshControl, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../services/api';
@@ -16,7 +16,9 @@ import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { agricultorVisitaService } from '../services/agricultorVisitaService';
 import { VisitasAgricultorDashboard } from '../types/visita';
 import { HistorialVisitasAgricultorModal } from '../components/HistorialVisitasAgricultorModal';
-import { resolveMediaUrl } from '../utils/mediaUtils';
+import { ImagenProtegida } from '../components/ImagenProtegida';
+import { estiloSeveridad } from '../utils/severidad';
+import { fechaLocal } from '../utils/fechaRelativa';
 import { loteService } from '../services/loteService';
 import { obtenerClimaFinca, ResultadoClima } from '../services/climaService';
 import { LoteMapa } from '../types/geo';
@@ -28,7 +30,7 @@ interface DiagnosticoInfo {
   imagenUrl: string;
   enfermedadDetectada: string;
   nivelConfianza: number;
-  severidad: 'ALTA' | 'MEDIA' | 'BAJA' | 'SALUDABLE';
+  severidad: string;
   fecha: string;
 }
 
@@ -37,13 +39,6 @@ interface DashboardData {
   resumen: { totalDiagnosticos: number; alertasActivas: number; ultimoAnalisis: string | null };
   diagnosticosRecientes: DiagnosticoInfo[];
 }
-
-const severityColors: Record<string, { bg: string; text: string }> = {
-  ALTA: { bg: Theme.colors.errorContainer, text: Theme.colors.error },
-  MEDIA: { bg: Theme.estados.severidadMedia.fondo, text: Theme.estados.severidadMedia.texto },
-  BAJA: { bg: Theme.estados.severidadBaja.fondo, text: Theme.estados.severidadBaja.texto },
-  SALUDABLE: { bg: Theme.estados.saludable.fondo, text: Theme.estados.saludable.texto },
-};
 
 export const DashboardAgricultorScreen = ({ navigation }: any) => {
   const { user } = useAuthStore(useShallow((s) => ({ user: s.user })));
@@ -246,7 +241,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
               Último análisis:{' '}
               <Text style={{ fontWeight: '700' }}>
                 {d.resumen.ultimoAnalisis
-                  ? new Date(d.resumen.ultimoAnalisis).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+                  ? fechaLocal(d.resumen.ultimoAnalisis).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
                   : 'Sin análisis'}
               </Text>
             </Text>
@@ -423,8 +418,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
           </TouchableOpacity>
         )}
         {d.diagnosticosRecientes.map((diag) => {
-          const sev = severityColors[diag.severidad] || severityColors.BAJA;
-          const resolvedUri = resolveMediaUrl(diag.imagenUrl);
+          const sev = estiloSeveridad(diag.severidad);
           return (
             <TouchableOpacity accessibilityRole="button"
               key={diag.id}
@@ -436,7 +430,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
                   params: {
                     diagnostico: {
                       id: diag.id,
-                      imagenUrl: resolvedUri || diag.imagenUrl,
+                      imagenUrl: diag.imagenUrl,
                       tieneEnfermedad: diag.enfermedadDetectada.toLowerCase() !== 'mazorca sana',
                       nombreEnfermedad: diag.enfermedadDetectada,
                       nombreCientifico: diag.enfermedadDetectada.toLowerCase().includes('monilia')
@@ -450,7 +444,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
                       recomendaciones: [],
                       createdAt: diag.fecha,
                     },
-                    imageUri: resolvedUri || diag.imagenUrl,
+                    imageUri: diag.imagenUrl,
                   },
                 });
               }}
@@ -459,27 +453,25 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
                 { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }
               ]}
             >
-              {resolvedUri ? (
-                <Image
-                  source={{ uri: resolvedUri }}
-                  style={styles.diagImage}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={[styles.diagImage, styles.diagImagePlaceholder]}>
-                  <CameraIcon color={colores.outline} size={26} />
-                </View>
-              )}
+              <ImagenProtegida
+                uri={diag.imagenUrl}
+                style={styles.diagImage}
+                alternativa={
+                  <View style={[styles.diagImage, styles.diagImagePlaceholder]}>
+                    <CameraIcon color={colores.outline} size={26} />
+                  </View>
+                }
+              />
               <View style={styles.diagInfo}>
                 <Text style={[styles.diagDisease, { fontSize: getScaledFont(15), color: colores.onSurface }]} numberOfLines={1}>
                   {diag.enfermedadDetectada}
                 </Text>
                 <Text style={[styles.diagDate, { fontSize: getScaledFont(12), color: colores.outline }]}>
-                  {new Date(diag.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  {fechaLocal(diag.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                  <View style={[styles.severityBadge, { backgroundColor: sev.bg }]}>
-                    <Text style={[styles.severityText, { fontSize: getScaledFont(11), color: sev.text }]}>{diag.severidad}</Text>
+                  <View style={[styles.severityBadge, { backgroundColor: sev.fondo }]}>
+                    <Text style={[styles.severityText, { fontSize: getScaledFont(11), color: sev.texto }]}>{diag.severidad}</Text>
                   </View>
                   <Text style={[styles.confidence, { fontSize: getScaledFont(13), color: colores.primary }]}>
                     {Math.round(diag.nivelConfianza * 100)}%

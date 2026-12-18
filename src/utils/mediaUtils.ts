@@ -14,9 +14,9 @@ export const getServerBaseUrl = (): string => {
  * 1. Mantiene URIs locales nativas de captura: file:, content:, data:, blob:
  * 2. Reemplaza 'localhost:8080' o '127.0.0.1:8080' por el host real alcanzable por el dispositivo/emulador
  * 3. Convierte rutas relativas (/uploads/...) en URLs absolutas válidas
- * 4. Maneja nombres de archivo aislados (ej. 'foto.jpg') apuntando a /uploads/diagnosticos/
+ * 4. Trata los nombres de archivo aislados (ej. 'foto.jpg') como fotos de diagnóstico
  */
-export const resolveMediaUrl = (uri?: string | null): string | null => {
+const resolverUrl = (uri?: string | null): string | null => {
   if (!uri || typeof uri !== 'string') {
     return null;
   }
@@ -68,31 +68,20 @@ export const resolveMediaUrl = (uri?: string | null): string | null => {
   return clean;
 };
 
+/** Resuelve la URL y dirige las fotos antiguas de diagnóstico a su ruta actual, que exige sesión. */
+export const resolveMediaUrl = (uri?: string | null): string | null => {
+  const url = resolverUrl(uri);
+  const antigua = `${getServerBaseUrl()}/uploads/diagnosticos/`;
+  return url?.startsWith(antigua)
+    ? `${getServerBaseUrl()}/api/v1/diagnosticos/archivo/${url.slice(antigua.length)}`
+    : url;
+};
+
 /**
- * Construye el objeto `source` para React Native `<Image>`, adjuntando el header
- * Authorization Bearer cuando la URL apunta a endpoints protegidos del backend.
+ * Indica si una URL ya resuelta es del backend y exige sesión. Solo cuenta el propio
+ * servidor: la sesión nunca debe enviarse a otros dominios.
  */
-export const getAuthorizedImageSource = (
-  uri?: string | null,
-  accessToken?: string | null
-): { uri: string; headers?: Record<string, string> } | undefined => {
-  const resolved = resolveMediaUrl(uri);
-  if (!resolved) {
-    return undefined;
-  }
-
-  const requiereAuth =
-    resolved.includes('/api/v1/diagnosticos/') ||
-    resolved.includes('/api/v1/visitas/') ||
-    resolved.includes('/uploads/diagnosticos/') ||
-    resolved.includes('/uploads/visitas/');
-
-  if (requiereAuth && accessToken) {
-    return {
-      uri: resolved,
-      headers: { Authorization: `Bearer ${accessToken}` },
-    };
-  }
-
-  return { uri: resolved };
+export const requiereSesion = (url: string): boolean => {
+  const base = getServerBaseUrl();
+  return url.startsWith(`${base}/api/v1/diagnosticos/`) || url.startsWith(`${base}/api/v1/visitas/`);
 };

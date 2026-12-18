@@ -2,7 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
-import { resolveMediaUrl, getAuthorizedImageSource } from '../utils/mediaUtils';
+import { resolveMediaUrl, requiereSesion } from '../utils/mediaUtils';
 import { api } from '../services/api';
 
 describe('mediaUtils', () => {
@@ -29,34 +29,30 @@ describe('mediaUtils', () => {
   test('reemplaza localhost y 127.0.0.1 por la URL base del backend', () => {
     api.defaults.baseURL = 'http://192.168.1.15:8080/api/v1';
     expect(resolveMediaUrl('http://localhost:8080/uploads/diagnosticos/mazorca.jpg'))
-      .toBe('http://192.168.1.15:8080/uploads/diagnosticos/mazorca.jpg');
+      .toBe('http://192.168.1.15:8080/api/v1/diagnosticos/archivo/mazorca.jpg');
     expect(resolveMediaUrl('http://127.0.0.1:8080/uploads/diagnosticos/mazorca.jpg'))
-      .toBe('http://192.168.1.15:8080/uploads/diagnosticos/mazorca.jpg');
+      .toBe('http://192.168.1.15:8080/api/v1/diagnosticos/archivo/mazorca.jpg');
   });
 
   test('convierte rutas relativas en URLs absolutas', () => {
     api.defaults.baseURL = 'http://10.0.2.2:8080/api/v1';
     expect(resolveMediaUrl('/uploads/diagnosticos/123.jpg'))
-      .toBe('http://10.0.2.2:8080/uploads/diagnosticos/123.jpg');
+      .toBe('http://10.0.2.2:8080/api/v1/diagnosticos/archivo/123.jpg');
     expect(resolveMediaUrl('uploads/visitas/v1/foto.png'))
       .toBe('http://10.0.2.2:8080/uploads/visitas/v1/foto.png');
   });
 
-  test('convierte nombres de archivo de imagen simples a /uploads/diagnosticos/', () => {
+  test('convierte nombres de archivo de imagen simples en fotos de diagnóstico', () => {
     api.defaults.baseURL = 'http://localhost:8080/api/v1';
     expect(resolveMediaUrl('fruto_cacao.jpg'))
-      .toBe('http://localhost:8080/uploads/diagnosticos/fruto_cacao.jpg');
+      .toBe('http://localhost:8080/api/v1/diagnosticos/archivo/fruto_cacao.jpg');
   });
 
-  test('getAuthorizedImageSource adjunta Authorization solo en rutas protegidas', () => {
+  test('requiereSesion solo acepta rutas protegidas del propio servidor', () => {
     api.defaults.baseURL = 'http://192.168.1.15:8080/api/v1';
-    expect(getAuthorizedImageSource('/api/v1/diagnosticos/archivo/f1.jpg', 'jwt-token-123')).toEqual({
-      uri: 'http://192.168.1.15:8080/api/v1/diagnosticos/archivo/f1.jpg',
-      headers: { Authorization: 'Bearer jwt-token-123' },
-    });
-    expect(getAuthorizedImageSource('/uploads/perfil/user.jpg', 'jwt-token-123')).toEqual({
-      uri: 'http://192.168.1.15:8080/uploads/perfil/user.jpg',
-    });
-    expect(getAuthorizedImageSource(null, 'jwt-token-123')).toBeUndefined();
+    expect(requiereSesion('http://192.168.1.15:8080/api/v1/diagnosticos/archivo/f1.jpg')).toBe(true);
+    expect(requiereSesion('http://192.168.1.15:8080/api/v1/visitas/1/imagenes/2/archivo')).toBe(true);
+    expect(requiereSesion('http://192.168.1.15:8080/uploads/perfil/user.jpg')).toBe(false);
+    expect(requiereSesion('https://otro.com/api/v1/diagnosticos/archivo/f1.jpg')).toBe(false);
   });
 });

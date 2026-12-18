@@ -24,6 +24,17 @@ export function fechaRelativa(iso: string, ahora: Date = new Date()): string {
   return fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/**
+ * Lee una fecha del backend en hora local. "2026-12-17" (sin hora) JavaScript lo toma
+ * como medianoche UTC, que en Colombia es el día anterior.
+ */
+export function fechaLocal(iso: string): Date {
+  const soloFecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return soloFecha
+    ? new Date(Number(soloFecha[1]), Number(soloFecha[2]) - 1, Number(soloFecha[3]))
+    : new Date(iso);
+}
+
 /** Duración legible a partir de minutos: "45 min", "2 h 5 min", "3 d 4 h". */
 export function duracionLegible(minutos: number): string {
   const total = Math.max(0, Math.floor(minutos));

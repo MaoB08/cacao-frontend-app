@@ -23,9 +23,8 @@ import {
 } from '../types/visita';
 import { AlertTriangleIcon, ChevronLeftIcon, CameraIcon, CheckIcon, ClipboardIcon, ClockIcon, ImageIcon, LeafIcon, PencilIcon, PhoneIcon, SearchIcon, SparklesIcon, UserIcon, WhatsAppIcon } from '../components/Icons';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
-import { useAuthStore } from '../store/useAuthStore';
 import { abrirWhatsApp, llamarTelefono } from '../utils/whatsapp';
-import { getAuthorizedImageSource } from '../utils/mediaUtils';
+import { ImagenProtegida } from '../components/ImagenProtegida';
 
 import { TextoConIcono } from '../components/TextoConIcono';
 import { Theme } from '../constants/theme';
@@ -33,7 +32,6 @@ import { duracionLegible } from '../utils/fechaRelativa';
 
 export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
   const { colores, escalaTexto, botonesGrandes } = useAccesibilidad();
-  const accessToken = useAuthStore((s) => s.accessToken);
   const getScaledFont = (size: number) => size * escalaTexto;
 
   const visitaId = route?.params?.visitaId;
@@ -613,19 +611,20 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
           {imagenes.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photosScroll}>
               {imagenes.map((img) => {
-                const fotoSource = getAuthorizedImageSource(img.imagenUrl || img.url, accessToken);
                 const estaAnalizando = analizandoImgId === img.id;
                 const esNoDisponible = img.analisisStatus === 'no_disponible';
 
                 return (
                   <View key={img.id} style={styles.photoCard}>
-                    {fotoSource ? (
-                      <Image source={fotoSource} style={styles.photoImg} resizeMode="cover" />
-                    ) : (
-                      <View style={[styles.photoImg, { backgroundColor: colores.surfaceContainer, alignItems: 'center', justifyContent: 'center' }]}>
-                        <CameraIcon color={colores.outline} size={24} />
-                      </View>
-                    )}
+                    <ImagenProtegida
+                      uri={img.imagenUrl || img.url}
+                      style={styles.photoImg}
+                      alternativa={
+                        <View style={[styles.photoImg, { backgroundColor: colores.surfaceContainer, alignItems: 'center', justifyContent: 'center' }]}>
+                          <CameraIcon color={colores.outline} size={24} />
+                        </View>
+                      }
+                    />
                     <View style={styles.photoDetails}>
                       {img.loteNombre ? (
                         <Text style={[styles.photoLote, { fontSize: getScaledFont(11) }]} numberOfLines={1}>

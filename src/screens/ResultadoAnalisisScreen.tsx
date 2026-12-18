@@ -1,17 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
-  Image,
   ScrollView,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { useDiagnosticoStore } from '../store/useDiagnosticoStore';
-import { useAuthStore } from '../store/useAuthStore';
 import { DiagnosticoResult } from '../types/diagnostico';
 import {
   CheckIcon,
@@ -22,7 +20,8 @@ import {
   SparklesIcon,
   CameraIcon,
 } from '../components/Icons';
-import { resolveMediaUrl, getAuthorizedImageSource } from '../utils/mediaUtils';
+import { ImagenProtegida } from '../components/ImagenProtegida';
+import { diagnosticoService } from '../services/diagnosticoService';
 import { useShallow } from 'zustand/react/shallow';
 
 import { EncabezadoPantalla } from '../components/EncabezadoPantalla';
@@ -33,47 +32,38 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
   const { currentDiagnosis, currentImageUri, guardarEnHistorial } = useDiagnosticoStore(
     useShallow((s) => ({ currentDiagnosis: s.currentDiagnosis, currentImageUri: s.currentImageUri, guardarEnHistorial: s.guardarEnHistorial })),
   );
-  const accessToken = useAuthStore((s) => s.accessToken);
 
-  const [guardado, setGuardado] = useState(false);
+  const [guardadoAhora, setGuardadoAhora] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  // El estado se actualiza al redibujar; la ref frena también dos toques casi simultáneos
+  const guardadoEnCurso = useRef(false);
 
   // Recibir diagnóstico desde parámetros de navegación o del Store
-  const diagnostico: DiagnosticoResult | null = route.params?.diagnostico || currentDiagnosis;
+  const recibido: DiagnosticoResult | null = route.params?.diagnostico || currentDiagnosis;
 
-  const localUri = route.params?.imageUri || currentImageUri;
-  const remoteUri = resolveMediaUrl(diagnostico?.imagenUrl);
+  // Desde Casa llega un resumen sin clase ni recomendaciones: se completa con lo guardado
+  const [completo, setCompleto] = useState<DiagnosticoResult | null>(null);
+  const idResumen = recibido?.id && !recibido.codigoClase ? recibido.id : null;
+  useEffect(() => {
+    if (!idResumen) return;
+    let activo = true;
+    diagnosticoService
+      .obtenerHistorial()
+      .then((lista) => activo && setCompleto(lista.find((d) => d.id === idResumen) ?? null))
+      .catch(() => {
+        // Sin conexión se sigue mostrando el resumen
+      });
+    return () => {
+      activo = false;
+    };
+  }, [idResumen]);
+  const diagnostico = idResumen && completo?.id === idResumen ? completo : recibido;
 
-  const esLocalValida = (uri?: string | null) =>
-    !!uri && (
-      uri.startsWith('file:') ||
-      uri.startsWith('content:') ||
-      uri.startsWith('data:') ||
-      uri.startsWith('blob:')
-    );
-
-  // Si tenemos la imagen local capturada hace instantes en el dispositivo, la usamos de inmediato.
-  // Si no (ej. abierto desde historial o dashboard), usamos la remota resuelta.
-  const [imageUriDisplay, setImageUriDisplay] = useState<string>(() => {
-    if (esLocalValida(localUri)) return localUri!;
-    if (remoteUri) return remoteUri;
-    return localUri || '';
-  });
-  const [imageError, setImageError] = useState(false);
-
-  React.useEffect(() => {
-    const loc = route.params?.imageUri || currentImageUri;
-    const rem = resolveMediaUrl(diagnostico?.imagenUrl);
-    if (esLocalValida(loc)) {
-      setImageUriDisplay(loc!);
-      setImageError(false);
-    } else if (rem) {
-      setImageUriDisplay(rem);
-      setImageError(false);
-    } else if (loc) {
-      setImageUriDisplay(loc);
-      setImageError(false);
-    }
-  }, [diagnostico?.imagenUrl, route.params?.imageUri, currentImageUri]);
+  // currentImageUri es la última foto tomada: no vale para un diagnóstico abierto del historial
+  const localUri = route.params?.diagnostico ? route.params.imageUri : currentImageUri;
+  // La foto recién tomada se muestra desde el teléfono; las del historial, desde el servidor
+  const esLocal = /^(file|content|data|blob):/.test(localUri ?? '');
+  const imagenUri = esLocal ? localUri : diagnostico?.imagenUrl || localUri;
 
   const getScaledFont = (size: number) => size * escalaTexto;
 
@@ -97,10 +87,19 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
   }
 
   // Guardar Diagnóstico en la BD
+  // Solo los que vienen del historial traen createdAt. Guardarlos otra vez crearía una
+  // copia y volvería a avisar al agrónomo.
+  const guardado = guardadoAhora || !!diagnostico.createdAt;
+
   const handleGuardarHistorial = async () => {
+    if (guardado || guardadoEnCurso.current) return;
+    guardadoEnCurso.current = true;
+    setGuardando(true);
     const success = await guardarEnHistorial(diagnostico);
+    guardadoEnCurso.current = success;
+    setGuardando(false);
     if (success) {
-      setGuardado(true);
+      setGuardadoAhora(true);
       Alert.alert('Éxito', '¡Diagnóstico guardado exitosamente en su historial de la finca!');
     } else {
       Alert.alert('Guardado', 'El diagnóstico fue guardado en el dispositivo.');
@@ -124,30 +123,18 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Imagen del Análisis (Ancho Completo) */}
         <View style={styles.imageContainer}>
-          {imageUriDisplay && !imageError ? (
-            <Image
-              source={getAuthorizedImageSource(imageUriDisplay, accessToken) || { uri: imageUriDisplay }}
-              style={styles.fullWidthImage}
-              resizeMode="cover"
-              onError={() => {
-                // Si la local falló, intentar la remota
-                if (imageUriDisplay === localUri && remoteUri && remoteUri !== localUri) {
-                  setImageUriDisplay(remoteUri);
-                } else if (imageUriDisplay === remoteUri && localUri && localUri !== remoteUri) {
-                  setImageUriDisplay(localUri);
-                } else {
-                  setImageError(true);
-                }
-              }}
-            />
-          ) : (
-            <View style={styles.placeholderImageContainer}>
-              <CameraIcon color="#ffffff" size={48} />
-              <Text style={styles.placeholderImageText}>
-                {diagnostico?.nombreEnfermedad || 'Mazorca de Cacao Analizada'}
-              </Text>
-            </View>
-          )}
+          <ImagenProtegida
+            uri={imagenUri}
+            style={styles.fullWidthImage}
+            alternativa={
+              <View style={styles.placeholderImageContainer}>
+                <CameraIcon color="#ffffff" size={48} />
+                <Text style={styles.placeholderImageText}>
+                  {diagnostico?.nombreEnfermedad || 'Mazorca de Cacao Analizada'}
+                </Text>
+              </View>
+            }
+          />
 
           {/* Badge Sobre la Imagen (Esquina Superior Izquierda) */}
           <View style={styles.iaBadge}>
@@ -276,11 +263,13 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
                 guardado && { backgroundColor: colores.primaryContainer },
               ]}
               onPress={handleGuardarHistorial}
+              disabled={guardado || guardando}
+              accessibilityState={{ disabled: guardado || guardando }}
               activeOpacity={0.85}
             >
-              <HistoryIcon color="#ffffff" size={20} />
+              {guardado ? <CheckIcon color="#ffffff" size={20} /> : <HistoryIcon color="#ffffff" size={20} />}
               <Text style={[styles.primaryActionText, { fontSize: getScaledFont(15) }]}>
-                {guardado ? '✓ Guardado en Historial' : 'Guardar en Historial'}
+                {guardado ? 'Guardado en Historial' : guardando ? 'Guardando…' : 'Guardar en Historial'}
               </Text>
             </TouchableOpacity>
 

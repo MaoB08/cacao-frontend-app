@@ -291,7 +291,7 @@ export const CrearLoteScreen = () => {
 
       {/* Stats overlay durante el rastreo */}
       {(tracker.estado === 'tracking' || tracker.estado === 'paused') && (
-        <GpsStatsOverlay tracker={tracker} />
+        <GpsStatsOverlay tracker={tracker} top={insets.top + 72} />
       )}
 
       {/* Botón regresar */}
