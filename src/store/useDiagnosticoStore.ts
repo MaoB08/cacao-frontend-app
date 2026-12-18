@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { DiagnosticoResult } from '../types/diagnostico';
 import { diagnosticoService } from '../services/diagnosticoService';
+import { useAuthStore } from './useAuthStore';
 
 interface DiagnosticoState {
   currentImageUri: string | null;
@@ -76,3 +77,10 @@ export const useDiagnosticoStore = create<DiagnosticoState>((set, get) => ({
     }
   },
 }));
+
+// Al cambiar de cuenta, la siguiente persona no debe ver el diagnóstico ni la foto de la anterior
+useAuthStore.subscribe((actual, anterior) => {
+  if (actual.user?.id !== anterior.user?.id) {
+    useDiagnosticoStore.setState({ currentImageUri: null, currentDiagnosis: null, historial: [], error: null });
+  }
+});

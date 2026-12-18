@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { safeStorage } from '../utils/safeStorage';
+import { ventasLocales } from '../services/ventasLocales';
 import { api } from '../services/api';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { CheckIcon, ClipboardIcon, DollarIcon, HelpCircleIcon, MapPinIcon, SparklesIcon, SyncIcon, TrendUpIcon, UsersIcon } from '../components/Icons';
@@ -29,8 +29,6 @@ interface VentaRegistrada {
   tipoGrano: string;
   totalEstimado: number;
 }
-
-const STORAGE_KEY_VENTAS = '@cultivia_ventas_registradas';
 
 export const PagosVentasScreen = ({ navigation, route }: any) => {
   // Como pestaña ("Ventas") es un destino principal: sin flecha de volver.
@@ -80,24 +78,15 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
           totalEstimado: Number(item.totalEstimado),
         }));
         setVentasGuardadas(backendVentas);
-        await safeStorage.setItem(STORAGE_KEY_VENTAS, JSON.stringify(backendVentas));
+        await ventasLocales.guardar(backendVentas);
         return;
       }
     } catch {
-      console.warn('Backend offline o no autenticado, cargando historial de ventas desde safeStorage');
+      console.warn('Backend offline o no autenticado, cargando historial de ventas guardado en el teléfono');
     }
 
     try {
-      let saved = await safeStorage.getItem(STORAGE_KEY_VENTAS);
-      if (!saved) {
-        saved = await safeStorage.getItem('@cacaocare_ventas_registradas');
-      }
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setVentasGuardadas(parsed);
-        }
-      }
+      setVentasGuardadas(await ventasLocales.leer<VentaRegistrada>());
     } catch (e) {
       console.warn('Error cargando historial de ventas local:', e);
     }
@@ -191,7 +180,7 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
       const actualizadas = [venta, ...(Array.isArray(ventasGuardadas) ? ventasGuardadas : [])];
       setVentasGuardadas(actualizadas);
       // Copia de lectura para ver el historial sin conexión
-      await safeStorage.setItem(STORAGE_KEY_VENTAS, JSON.stringify(actualizadas)).catch(() => {});
+      await ventasLocales.guardar(actualizadas).catch(() => {});
 
       Alert.alert('Venta registrada', 'La venta quedó guardada en tu historial.');
     } catch {
@@ -222,7 +211,7 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
               return;
             }
             setVentasGuardadas([]);
-            await safeStorage.removeItem(STORAGE_KEY_VENTAS);
+            await ventasLocales.borrar();
           },
         },
       ]
