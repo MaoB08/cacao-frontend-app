@@ -102,7 +102,14 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
       setGuardadoAhora(true);
       Alert.alert('Éxito', '¡Diagnóstico guardado exitosamente en su historial de la finca!');
     } else {
-      Alert.alert('Guardado', 'El diagnóstico fue guardado en el dispositivo.');
+      Alert.alert(
+        'No se guardó el diagnóstico',
+        'Revisa tu conexión y vuelve a intentarlo. Si sales de esta pantalla sin guardarlo, no quedará en tu historial.',
+        [
+          { text: 'Cerrar', style: 'cancel' },
+          { text: 'Reintentar', onPress: handleGuardarHistorial },
+        ],
+      );
     }
   };
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { ResultadoAnalisisScreen } from '../screens/ResultadoAnalisisScreen';
 
@@ -44,4 +45,20 @@ test('dos toques casi simultáneos guardan una sola copia', async () => {
   });
   await findByText('Guardado en Historial');
   expect(mockGuardar).toHaveBeenCalledTimes(1);
+});
+
+test('si falla, avisa que no se guardó y permite reintentar', async () => {
+  const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  mockGuardar.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const { getByRole, findByText } = await pantalla();
+  await fireEvent.press(getByRole('button', { name: 'Guardar en Historial' }));
+
+  const [titulo, , botones] = alerta.mock.calls[0];
+  expect(titulo).toBe('No se guardó el diagnóstico');
+  await findByText('Guardar en Historial');
+
+  await act(async () => botones!.find((b) => b.text === 'Reintentar')!.onPress!());
+  await findByText('Guardado en Historial');
+  expect(mockGuardar).toHaveBeenCalledTimes(2);
+  alerta.mockRestore();
 });
