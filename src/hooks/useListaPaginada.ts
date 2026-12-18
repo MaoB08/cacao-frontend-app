@@ -10,6 +10,8 @@ export function useListaPaginada<T extends { id: string }>(
   activa: boolean = true,
 ) {
   const [items, setItems] = useState<T[]>([]);
+  const [total, setTotal] = useState(0);
+  const [quedan, setQuedan] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [cargandoMas, setCargandoMas] = useState(false);
@@ -32,11 +34,13 @@ export function useListaPaginada<T extends { id: string }>(
       const res = await pedir(0);
       if (id !== solicitud.current) return;
       setItems(res.content ?? []);
+      setTotal(res.totalElements ?? 0);
       siguiente.current = 1;
       hayMas.current = !res.last;
+      setQuedan(!res.last);
     } catch (e: any) {
       if (id !== solicitud.current) return;
-      setError(e?.mensaje || e?.message || 'No se pudieron cargar las visitas técnicas');
+      setError(e?.mensaje || e?.message || 'No se pudo cargar la lista');
     } finally {
       if (id === solicitud.current) {
         ocupada.current = false;
@@ -65,13 +69,15 @@ export function useListaPaginada<T extends { id: string }>(
     try {
       const res = await pedir(siguiente.current);
       if (id !== solicitud.current) return;
-      // Si entró una visita nueva entre páginas, una fila puede llegar repetida
+      // Si entró un registro nuevo entre páginas, una fila puede llegar repetida
       setItems((prev) => {
         const vistos = new Set(prev.map((i) => i.id));
         return [...prev, ...(res.content ?? []).filter((i) => !vistos.has(i.id))];
       });
+      setTotal(res.totalElements ?? 0);
       siguiente.current += 1;
       hayMas.current = !res.last;
+      setQuedan(!res.last);
     } catch {
       if (id === solicitud.current) setErrorMas(true);
     } finally {
@@ -84,6 +90,9 @@ export function useListaPaginada<T extends { id: string }>(
 
   return {
     items,
+    /** Registros que hay en el servidor, aunque no estén todos cargados. */
+    total,
+    hayMas: quedan,
     cargando,
     refrescando,
     cargandoMas,
@@ -93,6 +102,8 @@ export function useListaPaginada<T extends { id: string }>(
       setCargando(true);
       recargar();
     },
+    /** Vuelve a pedir la primera página sin mostrar indicadores. */
+    recargar,
     refrescar: () => {
       setRefrescando(true);
       recargar();

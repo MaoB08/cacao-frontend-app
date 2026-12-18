@@ -13,6 +13,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ventasLocales } from '../services/ventasLocales';
 import { api } from '../services/api';
+import { useListaPaginada } from '../hooks/useListaPaginada';
+import { PieListaPaginada } from '../components/PieListaPaginada';
+import { PageResponse } from '../types/visita';
 import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { CheckIcon, ClipboardIcon, DollarIcon, HelpCircleIcon, MapPinIcon, SparklesIcon, SyncIcon, TrendUpIcon, UsersIcon } from '../components/Icons';
 import { fetchCacaoPrices, CacaoPriceData } from '../services/cacaoPriceService';
@@ -29,6 +32,30 @@ interface VentaRegistrada {
   tipoGrano: string;
   totalEstimado: number;
 }
+
+const aVenta = (item: any): VentaRegistrada => ({
+  id: item.id,
+  fecha: item.fecha || new Date().toLocaleDateString('es-CO'),
+  cantidad: Number(item.cantidad),
+  unidad: item.unidad,
+  tipoGrano: item.tipoGrano,
+  totalEstimado: Number(item.totalEstimado),
+});
+
+/** Página del historial. Sin conexión, la primera sale de la copia del teléfono. */
+const pedirVentas = async (page: number): Promise<PageResponse<VentaRegistrada>> => {
+  try {
+    const { data } = await api.get<PageResponse<any>>('/ventas', { params: { page } });
+    const content = data.content.map(aVenta);
+    if (page === 0) await ventasLocales.guardar(content).catch(() => {});
+    return { ...data, content };
+  } catch (e) {
+    if (page > 0) throw e;
+    const content = await ventasLocales.leer<VentaRegistrada>();
+    // Total 0: el teléfono solo tiene las más recientes y no sabe cuántas hay en realidad
+    return { content, totalElements: 0, totalPages: 1, size: content.length, number: 0, first: true, last: true, empty: !content.length };
+  }
+};
 
 export const PagosVentasScreen = ({ navigation, route }: any) => {
   // Como pestaña ("Ventas") es un destino principal: sin flecha de volver.
@@ -48,7 +75,15 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
   const [humedad, setHumedad] = useState<'7' | '9' | '12'>('7');
 
   // Historial de ventas guardadas
-  const [ventasGuardadas, setVentasGuardadas] = useState<VentaRegistrada[]>([]);
+  const {
+    items: ventasGuardadas,
+    total: totalVentas,
+    hayMas: hayMasVentas,
+    cargandoMas: cargandoMasVentas,
+    errorMas: errorMasVentas,
+    recargar: recargarVentas,
+    reintentarMas: cargarMasVentas,
+  } = useListaPaginada(pedirVentas);
   const [guardandoVenta, setGuardandoVenta] = useState(false);
 
   const getScaledFont = (size: number) => size * escalaTexto;
@@ -65,41 +100,13 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
     }
   }, []);
 
-  const loadVentasGuardadas = useCallback(async () => {
-    try {
-      const res = await api.get('/ventas');
-      if (Array.isArray(res.data)) {
-        const backendVentas: VentaRegistrada[] = res.data.map((item: any) => ({
-          id: item.id,
-          fecha: item.fecha || new Date().toLocaleDateString('es-CO'),
-          cantidad: Number(item.cantidad),
-          unidad: item.unidad,
-          tipoGrano: item.tipoGrano,
-          totalEstimado: Number(item.totalEstimado),
-        }));
-        setVentasGuardadas(backendVentas);
-        await ventasLocales.guardar(backendVentas);
-        return;
-      }
-    } catch {
-      console.warn('Backend offline o no autenticado, cargando historial de ventas guardado en el teléfono');
-    }
-
-    try {
-      setVentasGuardadas(await ventasLocales.leer<VentaRegistrada>());
-    } catch (e) {
-      console.warn('Error cargando historial de ventas local:', e);
-    }
-  }, []);
-
   useEffect(() => {
     loadMarketPrices();
-    loadVentasGuardadas();
-  }, [loadMarketPrices, loadVentasGuardadas]);
+  }, [loadMarketPrices]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([loadMarketPrices(), loadVentasGuardadas()]);
+    await Promise.all([loadMarketPrices(), recargarVentas()]);
   };
 
   // Lógica de cálculo de la calculadora
@@ -177,10 +184,9 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
         tipoGrano: res.data.tipoGrano || tipoGranoTexto,
         totalEstimado: Number(res.data.totalEstimado || estimacion.totalFinal),
       };
-      const actualizadas = [venta, ...(Array.isArray(ventasGuardadas) ? ventasGuardadas : [])];
-      setVentasGuardadas(actualizadas);
-      // Copia de lectura para ver el historial sin conexión
-      await ventasLocales.guardar(actualizadas).catch(() => {});
+      // Primero la copia del teléfono: si la recarga falla, la venta igual aparece
+      await ventasLocales.guardar([venta, ...ventasGuardadas]).catch(() => {});
+      await recargarVentas();
 
       Alert.alert('Venta registrada', 'La venta quedó guardada en tu historial.');
     } catch {
@@ -210,8 +216,8 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
               Alert.alert('No se pudo eliminar', 'Revisa tu conexión a internet e inténtalo de nuevo.');
               return;
             }
-            setVentasGuardadas([]);
             await ventasLocales.borrar();
+            await recargarVentas();
           },
         },
       ]
@@ -546,7 +552,7 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
           <View style={{ marginTop: 24 }}>
             <View style={[styles.sectionHeader, { justifyContent: 'space-between' }]}>
               <TextoConIcono Icono={ClipboardIcon} style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.onSurface }]}>
-                Mis Ventas Registradas ({ventasGuardadas.length})
+                Mis Ventas Registradas{totalVentas > 0 ? ` (${totalVentas})` : ''}
               </TextoConIcono>
               <TouchableOpacity accessibilityRole="button" onPress={handleBorrarHistorial}>
                 <Text style={{ fontSize: getScaledFont(12), color: colores.error, fontWeight: '600' }}>Limpiar</Text>
@@ -573,6 +579,14 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
                 </View>
               ))}
             </View>
+            <PieListaPaginada cargando={cargandoMasVentas} error={errorMasVentas} onReintentar={cargarMasVentas} />
+            {hayMasVentas && !cargandoMasVentas && !errorMasVentas && (
+              <TouchableOpacity accessibilityRole="button" style={styles.verMasBtn} onPress={cargarMasVentas}>
+                <Text style={{ fontSize: getScaledFont(14), color: colores.primary, fontWeight: '700' }}>
+                  Ver más ventas
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -655,6 +669,7 @@ export const PagosVentasScreen = ({ navigation, route }: any) => {
 };
 
 const styles = StyleSheet.create({
+  verMasBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   container: { flex: 1 },
   backBtn: {
     alignItems: 'center',

@@ -1,8 +1,10 @@
 import { api } from './api';
 import { useAuthStore } from '../store/useAuthStore';
 
-const MAX_EN_MEMORIA = 20;
-const enMemoria = new Map<string, Promise<string>>();
+type Memoria = Map<string, Promise<string>>;
+const completas: Memoria = new Map();
+// Pesan unos 30 KB: caben muchas más y las listas no las vuelven a pedir al desplazarse
+const miniaturas: Memoria = new Map();
 
 const aDataUri = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -18,6 +20,7 @@ const aDataUri = (blob: Blob): Promise<string> =>
  */
 export const cargarImagenProtegida = (url: string): Promise<string> => {
   const clave = `${useAuthStore.getState().user?.id ?? ''}|${url}`;
+  const [enMemoria, maximo] = url.endsWith('miniatura=true') ? [miniaturas, 150] : [completas, 20];
   const previa = enMemoria.get(clave);
   if (previa) return previa;
 
@@ -25,7 +28,7 @@ export const cargarImagenProtegida = (url: string): Promise<string> => {
   enMemoria.set(clave, descarga);
   // Un fallo no se recuerda: el próximo intento vuelve a descargar
   descarga.catch(() => enMemoria.delete(clave));
-  if (enMemoria.size > MAX_EN_MEMORIA) {
+  if (enMemoria.size > maximo) {
     enMemoria.delete(enMemoria.keys().next().value!);
   }
   return descarga;

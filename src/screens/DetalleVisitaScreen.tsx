@@ -643,6 +643,7 @@ export const DetalleVisitaScreen = ({ route, navigation }: any) => {
                   <View key={img.id} style={styles.imageThumb}>
                     <ImagenProtegida
                       uri={img.imagenUrl || img.url}
+                      miniatura
                       style={styles.imagePhoto}
                       alternativa={
                         <View style={[styles.imagePhoto, { backgroundColor: colores.surfaceContainer, alignItems: 'center', justifyContent: 'center' }]}>

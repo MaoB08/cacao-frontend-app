@@ -455,6 +455,7 @@ export const DashboardAgricultorScreen = ({ navigation }: any) => {
             >
               <ImagenProtegida
                 uri={diag.imagenUrl}
+                miniatura
                 style={styles.diagImage}
                 alternativa={
                   <View style={[styles.diagImage, styles.diagImagePlaceholder]}>

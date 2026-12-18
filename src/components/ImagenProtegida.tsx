@@ -6,6 +6,8 @@ import { requiereSesion, resolveMediaUrl } from '../utils/mediaUtils';
 interface Props {
   uri?: string | null;
   style: StyleProp<ImageStyle>;
+  /** Para listas: pide al servidor la versión pequeña en lugar de la foto completa. */
+  miniatura?: boolean;
   /** Se muestra mientras descarga, si falla o si no hay imagen. */
   alternativa: React.ReactElement;
 }
@@ -15,9 +17,10 @@ interface Props {
  * siempre envía la cabecera Authorization en Android, así que se descarga con el cliente
  * de la API, que además renueva la sesión si venció. Las fotos locales van directas.
  */
-export const ImagenProtegida = ({ uri, style, alternativa }: Props) => {
-  const url = resolveMediaUrl(uri);
-  const protegida = !!url && requiereSesion(url);
+export const ImagenProtegida = ({ uri, style, miniatura, alternativa }: Props) => {
+  const resuelta = resolveMediaUrl(uri);
+  const protegida = !!resuelta && requiereSesion(resuelta);
+  const url = protegida && miniatura ? `${resuelta}?miniatura=true` : resuelta;
   const [descargada, setDescargada] = useState<{ url: string; datos: string } | null>(null);
   const [urlFallida, setUrlFallida] = useState<string | null>(null);
 

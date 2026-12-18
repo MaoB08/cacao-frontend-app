@@ -618,6 +618,7 @@ export const VisitaEnCursoScreen = ({ route, navigation }: any) => {
                   <View key={img.id} style={styles.photoCard}>
                     <ImagenProtegida
                       uri={img.imagenUrl || img.url}
+                      miniatura
                       style={styles.photoImg}
                       alternativa={
                         <View style={[styles.photoImg, { backgroundColor: colores.surfaceContainer, alignItems: 'center', justifyContent: 'center' }]}>

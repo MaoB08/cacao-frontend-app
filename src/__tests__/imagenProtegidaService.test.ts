@@ -28,6 +28,19 @@ test('descarga con el cliente autenticado y no repite la descarga', async () => 
   expect(get).toHaveBeenCalledWith('http://s/a.jpg', { responseType: 'blob' });
 });
 
+test('recuerda muchas miniaturas, pero pocas fotos completas', async () => {
+  get.mockResolvedValue({ data: {} });
+  const pedir = async (sufijo: string) => {
+    for (let i = 0; i < 30; i++) await cargarImagenProtegida(`http://s/m${i}.jpg${sufijo}`);
+  };
+  await pedir('?miniatura=true');
+  await pedir('?miniatura=true');
+  expect(get).toHaveBeenCalledTimes(30);
+  await pedir('');
+  await pedir('');
+  expect(get).toHaveBeenCalledTimes(90);
+});
+
 test('no comparte fotos entre usuarios', async () => {
   get.mockResolvedValue({ data: {} });
   await cargarImagenProtegida('http://s/b.jpg');

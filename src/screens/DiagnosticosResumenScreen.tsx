@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React from 'react';
 import {
   StyleSheet,
   Text,
@@ -13,6 +13,8 @@ import { useAccesibilidad } from '../contexts/AccesibilidadContext';
 import { diagnosticoService } from '../services/diagnosticoService';
 import { DiagnosticoResult } from '../types/diagnostico';
 import { ImagenProtegida } from '../components/ImagenProtegida';
+import { PieListaPaginada } from '../components/PieListaPaginada';
+import { useListaPaginada } from '../hooks/useListaPaginada';
 import {
   CameraIcon,
   ShieldIcon,
@@ -26,34 +28,20 @@ import { Theme } from '../constants/theme';
 export const DiagnosticosResumenScreen = ({ navigation }: any) => {
   const { escalaTexto, colores, botonesGrandes } = useAccesibilidad();
 
-  const [diagnosticos, setDiagnosticos] = useState<DiagnosticoResult[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    items: diagnosticos,
+    cargando,
+    refrescando,
+    cargandoMas,
+    error,
+    errorMas,
+    reintentar,
+    refrescar,
+    cargarMas,
+    reintentarMas,
+  } = useListaPaginada(diagnosticoService.obtenerHistorial);
 
   const getScaledFont = (size: number) => size * escalaTexto;
-
-  const cargarHistorial = useCallback(async () => {
-    setError(null);
-    try {
-      const data = await diagnosticoService.obtenerHistorial();
-      setDiagnosticos(data || []);
-    } catch (err: any) {
-      setError(err?.message || 'Error al cargar el historial de diagnósticos.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    cargarHistorial();
-  }, [cargarHistorial]);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    cargarHistorial();
-  };
 
   const handleSelectDiagnostico = (item: DiagnosticoResult) => {
     navigation.navigate('ResultadoAnalisis', { diagnostico: item });
@@ -90,6 +78,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
       >
         <ImagenProtegida
           uri={item.imagenUrl}
+          miniatura
           style={styles.thumbnail}
           alternativa={
             <View style={[styles.thumbnailPlaceholder, { backgroundColor: colores.surfaceContainer }]}>
@@ -183,7 +172,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
       />
 
       {/* Contenido principal */}
-      {loading ? (
+      {cargando ? (
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={colores.primary} />
           <Text style={[styles.loadingText, { fontSize: getScaledFont(14), color: colores.onSurfaceVariant }]}>
@@ -201,7 +190,7 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
           </Text>
           <TouchableOpacity accessibilityRole="button"
             style={[styles.retryBtn, { backgroundColor: colores.primary }]}
-            onPress={cargarHistorial}
+            onPress={reintentar}
           >
             <Text style={[styles.retryBtnText, { fontSize: getScaledFont(13) }]}>Reintentar</Text>
           </TouchableOpacity>
@@ -209,10 +198,15 @@ export const DiagnosticosResumenScreen = ({ navigation }: any) => {
       ) : (
         <FlatList
           data={diagnosticos}
-          keyExtractor={(item, index) => item.id || `diag-${index}`}
+          keyExtractor={(item) => item.id}
+          onEndReached={cargarMas}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            <PieListaPaginada cargando={cargandoMas} error={errorMas} onReintentar={reintentarMas} />
+          }
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colores.primary]} />}
+          refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} colors={[colores.primary]} />}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={[styles.emptyIconBg, { backgroundColor: colores.surfaceContainer }]}>

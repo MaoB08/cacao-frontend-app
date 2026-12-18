@@ -6,7 +6,6 @@ import { useAuthStore } from './useAuthStore';
 interface DiagnosticoState {
   currentImageUri: string | null;
   currentDiagnosis: DiagnosticoResult | null;
-  historial: DiagnosticoResult[];
   isAnalyzing: boolean;
   error: string | null;
 
@@ -15,13 +14,11 @@ interface DiagnosticoState {
   clearError: () => void;
   ejecutarAnalisis: (imageUri: string) => Promise<DiagnosticoResult>;
   guardarEnHistorial: (diagnosis: DiagnosticoResult) => Promise<boolean>;
-  cargarHistorial: () => Promise<void>;
 }
 
-export const useDiagnosticoStore = create<DiagnosticoState>((set, get) => ({
+export const useDiagnosticoStore = create<DiagnosticoState>((set) => ({
   currentImageUri: null,
   currentDiagnosis: null,
-  historial: [],
   isAnalyzing: false,
   error: null,
 
@@ -58,22 +55,10 @@ export const useDiagnosticoStore = create<DiagnosticoState>((set, get) => ({
 
   guardarEnHistorial: async (diagnosis) => {
     try {
-      const saved = await diagnosticoService.guardarDiagnostico(diagnosis);
-      set((state) => ({
-        historial: [saved, ...state.historial.filter((h) => h.id !== saved.id)],
-      }));
+      await diagnosticoService.guardarDiagnostico(diagnosis);
       return true;
     } catch {
       return false;
-    }
-  },
-
-  cargarHistorial: async () => {
-    try {
-      const list = await diagnosticoService.obtenerHistorial();
-      set({ historial: list });
-    } catch {
-      // Mantener historial local si falla la consulta remota
     }
   },
 }));
@@ -81,6 +66,6 @@ export const useDiagnosticoStore = create<DiagnosticoState>((set, get) => ({
 // Al cambiar de cuenta, la siguiente persona no debe ver el diagnóstico ni la foto de la anterior
 useAuthStore.subscribe((actual, anterior) => {
   if (actual.user?.id !== anterior.user?.id) {
-    useDiagnosticoStore.setState({ currentImageUri: null, currentDiagnosis: null, historial: [], error: null });
+    useDiagnosticoStore.setState({ currentImageUri: null, currentDiagnosis: null, error: null });
   }
 });

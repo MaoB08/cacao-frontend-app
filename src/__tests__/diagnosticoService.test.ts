@@ -81,11 +81,11 @@ describe('diagnosticoService', () => {
     expect(res).toEqual(mockDiag);
   });
 
-  it('obtenerHistorial llama a GET /diagnosticos', async () => {
-    (api.get as jest.Mock).mockResolvedValue({ data: [] });
-    const list = await diagnosticoService.obtenerHistorial();
-    expect(api.get).toHaveBeenCalledWith('/diagnosticos');
-    expect(list).toEqual([]);
+  it('obtenerHistorial pide una página', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: { content: [], last: true } });
+    const pagina = await diagnosticoService.obtenerHistorial(2);
+    expect(api.get).toHaveBeenCalledWith('/diagnosticos', { params: { page: 2 } });
+    expect(pagina.content).toEqual([]);
   });
 
   it('obtenerDiagnostico pide solo ese diagnóstico', async () => {

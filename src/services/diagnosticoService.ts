@@ -1,7 +1,11 @@
 import { Platform } from 'react-native';
 import { api } from './api';
 import { DiagnosticoResult } from '../types/diagnostico';
+import { PageResponse } from '../types/visita';
 import * as FileSystem from 'expo-file-system/legacy';
+
+/** Un diagnóstico del historial siempre tiene id; uno recién analizado puede no tenerlo. */
+export type DiagnosticoGuardado = DiagnosticoResult & { id: string };
 
 export const diagnosticoService = {
   /**
@@ -63,10 +67,10 @@ export const diagnosticoService = {
   },
 
   /**
-   * Obtiene el historial de diagnósticos del usuario autenticado.
+   * Obtiene una página del historial del usuario, del más reciente al más antiguo.
    */
-  obtenerHistorial: async (): Promise<DiagnosticoResult[]> => {
-    const response = await api.get<DiagnosticoResult[]>('/diagnosticos');
+  obtenerHistorial: async (page: number): Promise<PageResponse<DiagnosticoGuardado>> => {
+    const response = await api.get<PageResponse<DiagnosticoGuardado>>('/diagnosticos', { params: { page } });
     return response.data;
   },
 
