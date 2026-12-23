@@ -10,6 +10,10 @@ interface Props {
   miniatura?: boolean;
   /** Se muestra mientras descarga, si falla o si no hay imagen. */
   alternativa: React.ReactElement;
+  /** "cover" (por defecto) recorta para llenar el espacio; "contain" muestra la foto entera. */
+  ajuste?: 'cover' | 'contain';
+  /** Avisa el tamaño real de la foto cuando termina de cargar. */
+  onTamano?: (ancho: number, alto: number) => void;
 }
 
 /**
@@ -17,7 +21,7 @@ interface Props {
  * siempre envía la cabecera Authorization en Android, así que se descarga con el cliente
  * de la API, que además renueva la sesión si venció. Las fotos locales van directas.
  */
-export const ImagenProtegida = ({ uri, style, miniatura, alternativa }: Props) => {
+export const ImagenProtegida = ({ uri, style, miniatura, alternativa, ajuste = 'cover', onTamano }: Props) => {
   const resuelta = resolveMediaUrl(uri);
   const protegida = !!resuelta && requiereSesion(resuelta);
   const url = protegida && miniatura ? `${resuelta}?miniatura=true` : resuelta;
@@ -39,6 +43,15 @@ export const ImagenProtegida = ({ uri, style, miniatura, alternativa }: Props) =
   if (!url || !fuente || urlFallida === url) return alternativa;
 
   return (
-    <Image source={{ uri: fuente }} style={style} resizeMode="cover" onError={() => setUrlFallida(url)} />
+    <Image
+      source={{ uri: fuente }}
+      style={style}
+      resizeMode={ajuste}
+      onError={() => setUrlFallida(url)}
+      onLoad={(e) => {
+        const { width, height } = e.nativeEvent.source ?? {};
+        if (onTamano && width && height) onTamano(width, height);
+      }}
+    />
   );
 };

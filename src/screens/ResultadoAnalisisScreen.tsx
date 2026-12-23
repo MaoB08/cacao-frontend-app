@@ -21,6 +21,7 @@ import {
   CameraIcon,
 } from '../components/Icons';
 import { ImagenProtegida } from '../components/ImagenProtegida';
+import { ListaMazorcas, RecuadrosMazorcas, Tamano } from '../components/MazorcasEnFoto';
 import { diagnosticoService } from '../services/diagnosticoService';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -66,6 +67,10 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
   const imagenUri = esLocal ? localUri : diagnostico?.imagenUrl || localUri;
 
   const getScaledFont = (size: number) => size * escalaTexto;
+
+  // Con el modelo 1.1.0 la foto se muestra entera para que los recuadros caigan sobre cada mazorca
+  const [contenedor, setContenedor] = useState<Tamano | null>(null);
+  const [tamanoFoto, setTamanoFoto] = useState<{ uri: string; tamano: Tamano } | null>(null);
 
   if (!diagnostico) {
     return (
@@ -118,6 +123,10 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const mazorcas = diagnostico.mazorcas ?? null;
+  const conRecuadros = !!mazorcas && mazorcas.length > 0;
+  const foto = tamanoFoto && tamanoFoto.uri === imagenUri ? tamanoFoto.tamano : null;
+
   // Compartir con Experto
   const handleCompartirExperto = () => {
     navigation.navigate('ChatExperto', { diagnosticoAdjunto: diagnostico });
@@ -134,10 +143,15 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Imagen del Análisis (Ancho Completo) */}
-        <View style={styles.imageContainer}>
+        <View
+          style={styles.imageContainer}
+          onLayout={(e) => setContenedor({ ancho: e.nativeEvent.layout.width, alto: e.nativeEvent.layout.height })}
+        >
           <ImagenProtegida
             uri={imagenUri}
             style={styles.fullWidthImage}
+            ajuste={conRecuadros ? 'contain' : 'cover'}
+            onTamano={(ancho, alto) => imagenUri && setTamanoFoto({ uri: imagenUri, tamano: { ancho, alto } })}
             alternativa={
               <View style={styles.placeholderImageContainer}>
                 <CameraIcon color="#ffffff" size={48} />
@@ -147,6 +161,10 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
               </View>
             }
           />
+
+          {conRecuadros && contenedor && foto && (
+            <RecuadrosMazorcas mazorcas={mazorcas} contenedor={contenedor} foto={foto} />
+          )}
 
           {/* Badge Sobre la Imagen (Esquina Superior Izquierda) */}
           <View style={styles.iaBadge}>
@@ -225,6 +243,32 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
               </Text>
             </View>
           </View>
+
+          {mazorcas && (
+            <View
+              style={[styles.resultCard, { backgroundColor: colores.surfaceContainerLowest, borderColor: colores.outlineVariant }]}
+            >
+              <Text style={[styles.sectionTitle, { fontSize: getScaledFont(16), color: colores.primary }]}>
+                {mazorcas.length === 0
+                  ? 'No se encontraron mazorcas'
+                  : mazorcas.length === 1
+                    ? '1 mazorca en la foto'
+                    : `${mazorcas.length} mazorcas en la foto`}
+              </Text>
+              {conRecuadros ? (
+                <ListaMazorcas
+                  mazorcas={mazorcas}
+                  escalaTexto={escalaTexto}
+                  colorTexto={colores.onSurface}
+                  colorSecundario={colores.onSurfaceVariant}
+                />
+              ) : (
+                <Text style={{ fontSize: getScaledFont(13), color: colores.onSurfaceVariant }}>
+                  Acércate a la mazorca y vuelve a tomar la foto.
+                </Text>
+              )}
+            </View>
+          )}
 
           {/* Sección Recomendaciones */}
           <View style={styles.recomendacionesSection}>
@@ -313,7 +357,9 @@ export const ResultadoAnalisisScreen = ({ route, navigation }: any) => {
             <Text style={[styles.scopeNoticeText, { fontSize: getScaledFont(11), color: colores.onSurfaceVariant }]}>
               {!diagnostico.concluyente
                 ? 'Resultado no concluyente: la confianza no superó el umbral de referencia. Toma otra foto con luz natural o consulta a un experto.'
-                : 'Este modelo clasifica únicamente signos visuales de moniliasis en mazorca de cacao (sana y etapas inicial/intermedia/avanzada). Es una estimación de apoyo con umbral provisional y no sustituye evaluación técnica presencial para otras plagas o enfermedades.'}
+                : conRecuadros
+                  ? 'El modelo localiza cada mazorca de la foto y estima, para cada una, si está sana o en qué etapa de moniliasis está (inicial, intermedia o avanzada). El resultado general corresponde a la mazorca más afectada. Es una estimación de apoyo y no sustituye la evaluación técnica presencial para otras plagas o enfermedades.'
+                  : 'Este modelo clasifica únicamente signos visuales de moniliasis en mazorca de cacao (sana y etapas inicial/intermedia/avanzada). Es una estimación de apoyo con umbral provisional y no sustituye evaluación técnica presencial para otras plagas o enfermedades.'}
             </Text>
           </View>
 

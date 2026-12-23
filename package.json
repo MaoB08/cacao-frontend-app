@@ -1,6 +1,6 @@
 {
   "name": "cacao-frontend-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "index.ts",
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

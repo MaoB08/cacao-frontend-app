@@ -197,6 +197,25 @@ export const CamaraScreen = ({ navigation, route }: any) => {
           )}
         </View>
 
+        {/* El modelo aprendió con fotos de cerca: en fotos del árbol entero solo ve las mazorcas más cercanas */}
+        <View
+          accessible
+          style={[styles.consejoFoto, { backgroundColor: colores.surfaceContainer, borderColor: colores.outlineVariant }]}
+        >
+          <Text style={[styles.consejoTitulo, { fontSize: getScaledFont(14), color: colores.onSurface }]}>
+            Para un buen resultado
+          </Text>
+          {[
+            'Acérquese a menos de un metro: la mazorca debe ocupar buena parte de la foto.',
+            'Una o pocas mazorcas por foto. En una foto del árbol entero solo se analizan las más cercanas.',
+            'Use luz natural, sin contraluz ni sombra fuerte.',
+          ].map((consejo) => (
+            <Text key={consejo} style={[styles.consejoTexto, { fontSize: getScaledFont(13), color: colores.onSurfaceVariant }]}>
+              {`• ${consejo}`}
+            </Text>
+          ))}
+        </View>
+
         {/* Botones de Selección (Cámara & Galería) */}
         <View style={styles.pickerButtonsRow}>
           <TouchableOpacity accessibilityRole="button"
@@ -328,6 +347,20 @@ const styles = StyleSheet.create({
   subtitle: {
     fontFamily: 'Inter',
     marginTop: 2,
+  },
+  consejoFoto: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 20,
+    gap: 4,
+  },
+  consejoTitulo: {
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  consejoTexto: {
+    lineHeight: 19,
   },
   previewContainer: {
     width: '100%',
